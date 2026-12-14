@@ -63,5 +63,13 @@
     "prettier": "^2.8.4",
     "tailwindcss": "^4.1.8",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@next/eslint-plugin-next": {
+      "glob": "^14.0.6"
+    },
+    "rimraf": {
+      "glob": "^14.0.6"
+    }
   }
 }
