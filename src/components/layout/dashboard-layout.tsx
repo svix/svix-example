@@ -12,7 +12,7 @@ export default function DashboardLayout({ children }: React.PropsWithChildren) {
       }
     >
       <AppSidebar variant="inset" />
-      <SidebarInset className="bg-[#f8f9fd]">{children}</SidebarInset>
+      <SidebarInset className="min-w-0 bg-[#f8f9fd]">{children}</SidebarInset>
     </SidebarProvider>
   );
 }
