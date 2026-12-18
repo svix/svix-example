@@ -2,30 +2,29 @@ import { EndpointForm } from "@/components/custom-portal/endpoint-form";
 import { PortalBreadcrumbs } from "@/components/custom-portal/layout";
 import { getCustomPortalLayout } from "@/components/custom-portal/page";
 import { portalPaths } from "@/components/custom-portal/paths";
-import { PageHeader } from "@/components/custom-portal/ui";
-import { Card, CardContent } from "@/components/ui/card";
-import { Plus } from "lucide-react";
+import { PageHeader, Panel } from "@/components/custom-portal/ui";
 import { NextPageWithLayout } from "@/pages/_app";
+import { useRouter } from "next/router";
 
 const Page: NextPageWithLayout = () => {
+  const router = useRouter();
   return (
-    <div className="space-y-4">
-      <PortalBreadcrumbs
-        items={[
-          { href: portalPaths.endpoints, label: "Endpoints" },
-          { label: "New endpoint" },
-        ]}
-      />
+    <div className="max-w-2xl space-y-6">
       <PageHeader
-        icon={Plus}
-        title="Create endpoint"
-        description="Add a URL that should receive webhook messages for this application."
+        breadcrumbs={
+          <PortalBreadcrumbs
+            items={[
+              { href: portalPaths.endpoints, label: "Endpoints" },
+              { label: "New endpoint" },
+            ]}
+          />
+        }
+        title="New endpoint"
+        description="Add a URL that receives webhook messages for this application."
       />
-      <Card className="max-w-2xl">
-        <CardContent>
-          <EndpointForm />
-        </CardContent>
-      </Card>
+      <Panel>
+        <EndpointForm onCancel={() => router.push(portalPaths.endpoints)} />
+      </Panel>
     </div>
   );
 };

@@ -8,8 +8,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { BookOpen, History, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -23,6 +23,9 @@ const NAV_ITEMS = [
   { href: portalPaths.eventTypes, label: "Event catalog", icon: BookOpen },
   { href: portalPaths.messages, label: "Message logs", icon: History },
 ];
+
+// SvixProvider recreates its client (and every hook refetches) when this object changes identity.
+const SVIX_OPTIONS = { serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL };
 
 export function CustomPortalLayout({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string>();
@@ -55,21 +58,17 @@ export function CustomPortalLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader title="Custom Webhooks Portal" />
-      <div className="flex flex-1 flex-col gap-6 p-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 pt-4 pb-12">
+        <PortalNav currentPath={router.pathname} />
         {error ? <ErrorAlert error={error} title="Could not load the portal" /> : null}
         {!token && !error ? (
-          <div className="space-y-4">
-            <Skeleton className="h-10 w-80" />
-            <Skeleton className="h-64 w-full" />
+          <div className="space-y-6">
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-64 w-full rounded-xl" />
           </div>
         ) : null}
         {token ? (
-          <SvixProvider
-            appId={username}
-            token={token}
-            options={{ serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL }}
-          >
-            <PortalNav currentPath={router.pathname} />
+          <SvixProvider appId={username} token={token} options={SVIX_OPTIONS}>
             {children}
           </SvixProvider>
         ) : null}
@@ -80,7 +79,7 @@ export function CustomPortalLayout({ children }: { children: ReactNode }) {
 
 function PortalNav({ currentPath }: { currentPath: string }) {
   return (
-    <nav className="inline-flex w-fit flex-wrap gap-1 rounded-lg bg-muted p-1">
+    <nav className="flex gap-6 overflow-x-auto border-b">
       {NAV_ITEMS.map((item) => {
         const active =
           item.href === portalPaths.endpoints
@@ -88,22 +87,20 @@ function PortalNav({ currentPath }: { currentPath: string }) {
             : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
         const Icon = item.icon;
         return (
-          <Button
+          <Link
             key={item.href}
-            variant="ghost"
-            size="sm"
-            className={
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "-mb-px flex items-center gap-2 border-b-2 py-3 text-sm font-medium whitespace-nowrap transition-colors",
               active
-                ? "bg-background text-foreground shadow-sm hover:bg-background"
-                : "text-muted-foreground hover:text-foreground"
-            }
-            asChild
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
           >
-            <Link href={item.href}>
-              <Icon />
-              {item.label}
-            </Link>
-          </Button>
+            <Icon className="size-4" />
+            {item.label}
+          </Link>
         );
       })}
     </nav>
@@ -121,7 +118,7 @@ export function PortalBreadcrumbs({
 
   return (
     <Breadcrumb>
-      <BreadcrumbList className="text-xs">
+      <BreadcrumbList className="text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
@@ -140,7 +137,7 @@ export function PortalBreadcrumbs({
                   </BreadcrumbLink>
                 ) : (
                   <BreadcrumbPage
-                    className="max-w-[18rem] truncate font-medium text-foreground"
+                    className="max-w-[20rem] truncate text-foreground"
                     title={item.label}
                   >
                     {item.label}

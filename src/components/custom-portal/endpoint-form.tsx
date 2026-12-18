@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Save, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useRouter } from "next/router";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -114,9 +114,12 @@ export function EndpointForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>
+                Description{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
+              </FormLabel>
               <FormControl>
-                <Textarea placeholder="What this endpoint is for" {...field} />
+                <Textarea rows={2} placeholder="What this endpoint is for" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -137,7 +140,7 @@ export function EndpointForm({
             />
           )}
         />
-        <div className="flex items-center gap-2">
+        <div className="-mx-5 -mb-5 flex items-center justify-end gap-2 rounded-b-xl border-t bg-muted/30 px-5 py-3">
           {onCancel ? (
             <Button
               type="button"
@@ -149,7 +152,6 @@ export function EndpointForm({
             </Button>
           ) : null}
           <Button type="submit" disabled={form.formState.isSubmitting}>
-            {endpointId ? <Save /> : <Plus />}
             {endpointId ? "Save changes" : "Create endpoint"}
           </Button>
         </div>
@@ -204,24 +206,27 @@ function EventTypePicker({
       </FormDescription>
       {error ? <ErrorAlert error={error} /> : null}
       {loading ? (
-        <TableSkeleton rows={3} cols={1} />
+        <div className="rounded-lg border">
+          <TableSkeleton rows={3} cols={1} />
+        </div>
       ) : (
-        <>
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="overflow-hidden rounded-lg border">
+          <div className="relative border-b">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Filter event types"
-              className="pl-8"
+              placeholder="Search event types"
+              aria-label="Search event types"
+              className="h-10 rounded-none border-0 pl-9 shadow-none focus-visible:ring-0"
             />
           </div>
-          <div className="relative max-h-64 overflow-y-auto rounded-lg border p-1">
+          <div className="relative max-h-64 overflow-y-auto p-1">
             {visible.map((eventType) => {
               const checked = selected.includes(eventType.name);
               return (
-                <FormItem key={eventType.name} className="rounded-md hover:bg-muted">
-                  <FormLabel className="flex w-full cursor-pointer items-start gap-3 px-2 py-2 font-normal">
+                <FormItem key={eventType.name} className="rounded-md hover:bg-muted/60">
+                  <FormLabel className="flex w-full cursor-pointer items-start gap-3 px-2.5 py-2 font-normal">
                     <FormControl>
                       <Checkbox
                         className="mt-0.5"
@@ -235,9 +240,12 @@ function EventTypePicker({
                         }}
                       />
                     </FormControl>
-                    <span className="min-w-0 space-y-1">
-                      <span className="block font-mono text-sm">{eventType.name}</span>
-                      {eventType.description && eventType.description !== eventType.name ? (
+                    <span className="min-w-0 space-y-0.5">
+                      <span className="block font-mono text-[13px]">
+                        {eventType.name}
+                      </span>
+                      {eventType.description &&
+                      eventType.description !== eventType.name ? (
                         <span className="line-clamp-2 block text-xs font-normal text-muted-foreground">
                           {eventType.description}
                         </span>
@@ -253,10 +261,12 @@ function EventTypePicker({
               </p>
             ) : null}
             {eventTypes.length > 0 && visible.length === 0 ? (
-              <p className="px-2 py-3 text-sm text-muted-foreground">No event types match.</p>
+              <p className="px-2 py-3 text-sm text-muted-foreground">
+                No event types match.
+              </p>
             ) : null}
           </div>
-        </>
+        </div>
       )}
       <FormMessage />
     </FormItem>

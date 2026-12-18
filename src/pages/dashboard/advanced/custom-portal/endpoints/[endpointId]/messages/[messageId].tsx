@@ -15,7 +15,11 @@ const Page: NextPageWithLayout = () => {
   }
 
   return (
-    <MessageDetail key={`${endpointId}-${messageId}`} endpointId={endpointId} messageId={messageId} />
+    <MessageDetail
+      key={`${endpointId}-${messageId}`}
+      endpointId={endpointId}
+      messageId={messageId}
+    />
   );
 };
 

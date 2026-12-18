@@ -1,30 +1,16 @@
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Braces,
-  Calendar,
-  Clock,
-  Hash,
-  RotateCw,
-  ScrollText,
-} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Clock, RotateCw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { MessageAttemptOut, MessageOut } from "svix";
 import {
@@ -37,11 +23,13 @@ import {
 import { PortalBreadcrumbs } from "./layout";
 import { portalPaths } from "./paths";
 import {
+  DataTable,
   EmptyState,
   ErrorAlert,
   JsonBlock,
   PageHeader,
   PaginationBar,
+  Panel,
   StatusBadge,
   TableSkeleton,
   aggregateDestinationStatus,
@@ -95,10 +83,7 @@ export function MessageDetail({
 
   const crumbs = endpointId
     ? null
-    : [
-        { href: portalPaths.messages, label: "Message logs" },
-        { label: messageId },
-      ];
+    : [{ href: portalPaths.messages, label: "Message logs" }, { label: messageId }];
 
   if (error) {
     return <ErrorAlert error={error} title="Could not load message" />;
@@ -106,113 +91,105 @@ export function MessageDetail({
 
   if (loading || !message) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-6 w-64" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-48 w-full" />
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-8 w-72" />
+        </div>
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {endpointId ? (
-        <EndpointMessageCrumbs endpointId={endpointId} messageId={messageId} />
-      ) : (
-        <PortalBreadcrumbs items={crumbs ?? []} />
-      )}
+    <div className="space-y-8">
       <PageHeader
-        icon={ScrollText}
+        breadcrumbs={
+          endpointId ? (
+            <EndpointMessageCrumbs endpointId={endpointId} messageId={messageId} />
+          ) : (
+            <PortalBreadcrumbs items={crumbs ?? []} />
+          )
+        }
         title={message.eventType}
-        description={message.id}
-        action={
-          endpoints.data ? (
-            <StatusBadge status={aggregateDestinationStatus(endpoints.data)} />
-          ) : null
+        titleClassName="break-all text-xl"
+        meta={
+          <>
+            {endpoints.data ? (
+              <StatusBadge status={aggregateDestinationStatus(endpoints.data)} />
+            ) : null}
+            <span>{formatDateTime(message.timestamp)}</span>
+          </>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Braces className="size-4 text-muted-foreground" />
-              Payload
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <JsonBlock value={message.payload} />
-          </CardContent>
-        </Card>
-        <Card className="h-fit self-start">
-          <CardHeader>
-            <CardTitle>Details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="flex items-start gap-2">
-              <Calendar className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div>
-                <p className="text-muted-foreground">Created</p>
-                <p>{formatDateTime(message.timestamp)}</p>
-              </div>
-            </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Panel title="Payload">
+          <JsonBlock value={message.payload} />
+        </Panel>
+        <Panel title="Details">
+          <dl className="space-y-4 text-sm">
+            <SideDetail label="Message ID">
+              <span className="font-mono text-xs break-all">{message.id}</span>
+            </SideDetail>
             {message.eventId ? (
-              <div className="flex items-start gap-2">
-                <Hash className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <div>
-                  <p className="text-muted-foreground">Event ID</p>
-                  <p className="font-mono text-xs">{message.eventId}</p>
-                </div>
-              </div>
+              <SideDetail label="Event ID">
+                <span className="font-mono text-xs break-all">{message.eventId}</span>
+              </SideDetail>
             ) : null}
-          </CardContent>
-        </Card>
+            <SideDetail label="Event type">
+              <span className="font-mono text-xs">{message.eventType}</span>
+            </SideDetail>
+            <SideDetail label="Created">{formatDateTime(message.timestamp)}</SideDetail>
+          </dl>
+        </Panel>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="size-4 text-muted-foreground" />
-            Attempts
-          </CardTitle>
-          <CardDescription>Delivery attempts for this message.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {attempts.error ? <ErrorAlert error={attempts.error} /> : null}
-          {attempts.loading && !attempts.data ? <TableSkeleton cols={5} /> : null}
-          {attempts.data?.length === 0 ? (
-            <EmptyState
-              icon={Clock}
-              title="No attempts"
-              description="No delivery attempts have been recorded for this message yet."
-            />
-          ) : null}
-          {attempts.data && attempts.data.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Status</TableHead>
-                  <TableHead>URL</TableHead>
-                  <TableHead>Response</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Timestamp</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {attempts.data.map((attempt) => (
-                  <AttemptRow
-                    key={attempt.id}
-                    attempt={attempt}
-                    onResent={attempts.reload}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          ) : null}
-          <PaginationBar page={attempts} />
-        </CardContent>
-      </Card>
+      {attempts.error ? <ErrorAlert error={attempts.error} /> : null}
+      <Panel flush title="Delivery attempts">
+        {attempts.loading && !attempts.data ? <TableSkeleton cols={5} /> : null}
+        {attempts.data?.length === 0 ? (
+          <EmptyState
+            icon={Clock}
+            title="No attempts yet"
+            description="Delivery attempts for this message will appear here."
+          />
+        ) : null}
+        {attempts.data && attempts.data.length > 0 ? (
+          <DataTable>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-32">Status</TableHead>
+                <TableHead>Endpoint</TableHead>
+                <TableHead className="w-24">Response</TableHead>
+                <TableHead className="hidden w-24 md:table-cell">Duration</TableHead>
+                <TableHead className="hidden lg:table-cell">Timestamp</TableHead>
+                <TableHead className="w-24" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {attempts.data.map((attempt) => (
+                <AttemptRow
+                  key={attempt.id}
+                  attempt={attempt}
+                  onResent={attempts.reload}
+                />
+              ))}
+            </TableBody>
+          </DataTable>
+        ) : null}
+        <PaginationBar page={attempts} />
+      </Panel>
+    </div>
+  );
+}
+
+function SideDetail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -240,25 +217,36 @@ function AttemptRow({
     }
   }
 
+  const code = attempt.responseStatusCode;
+  const codeTone =
+    code >= 200 && code < 300
+      ? "text-emerald-700"
+      : code === 0 || code >= 400
+      ? "text-red-700"
+      : "text-foreground";
+
   return (
     <>
-      <TableRow className="hover:bg-transparent">
+      <TableRow className={cn("hover:bg-transparent", attempt.response && "border-b-0")}>
         <TableCell>
           <StatusBadge status={attempt.status} />
         </TableCell>
-        <TableCell className="max-w-xs truncate font-mono text-xs" title={attempt.url}>
+        <TableCell className="max-w-[18rem] md:max-w-sm">
           <Link
             href={portalPaths.endpoint(attempt.endpointId)}
-            className="hover:underline"
+            className="block truncate font-mono text-xs hover:underline"
+            title={attempt.url}
           >
             {attempt.url}
           </Link>
         </TableCell>
-        <TableCell className="tabular-nums">{attempt.responseStatusCode}</TableCell>
-        <TableCell className="text-muted-foreground">
+        <TableCell className={cn("text-sm font-medium tabular-nums", codeTone)}>
+          {code === 0 ? "No response" : code}
+        </TableCell>
+        <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
           {attempt.responseDurationMs != null ? `${attempt.responseDurationMs} ms` : "—"}
         </TableCell>
-        <TableCell className="text-muted-foreground">
+        <TableCell className="hidden text-muted-foreground tabular-nums lg:table-cell">
           {formatDateTime(attempt.timestamp)}
         </TableCell>
         <TableCell className="text-right">
@@ -270,8 +258,8 @@ function AttemptRow({
       </TableRow>
       {attempt.response ? (
         <TableRow className="hover:bg-transparent">
-          <TableCell colSpan={6}>
-            <pre className="max-h-32 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-xs">
+          <TableCell colSpan={6} className="!pt-0">
+            <pre className="max-h-32 overflow-auto rounded-md border bg-muted/30 px-3 py-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
               {attempt.response}
             </pre>
           </TableCell>

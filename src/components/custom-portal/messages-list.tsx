@@ -1,13 +1,4 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ChevronRight, ScrollText } from "lucide-react";
-import Link from "next/link";
+import { ScrollText } from "lucide-react";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 import type { EventTypeOut, MessageOut } from "svix";
@@ -15,15 +6,15 @@ import { MessageStatus } from "svix";
 import { useEventTypes, useMessages, useSvix } from "svix-react";
 import { MessageFilters, useMessageFilters } from "./message-filters";
 import { portalPaths } from "./paths";
+import { MessageTable } from "./message-table";
 import {
   EmptyState,
   ErrorAlert,
   PageHeader,
   PaginationBar,
-  StatusBadge,
+  Panel,
   TableSkeleton,
   aggregateDestinationStatus,
-  formatDateTime,
 } from "./ui";
 
 export function MessagesList() {
@@ -44,9 +35,9 @@ export function MessagesList() {
     before: filters.before,
     eventTypes: eventTypeFilter,
   });
-  const [statusByMessage, setStatusByMessage] = useState<
-    Record<string, MessageStatus>
-  >({});
+  const [statusByMessage, setStatusByMessage] = useState<Record<string, MessageStatus>>(
+    {}
+  );
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState<unknown>();
 
@@ -104,80 +95,56 @@ export function MessagesList() {
   const waitingForStatus = Boolean(messages.data) && statusLoading;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        icon={ScrollText}
         title="Message logs"
-        description="All webhook messages sent to this application."
+        description="Every webhook message sent to this application."
+      />
+
+      {messages.error ? <ErrorAlert error={messages.error} /> : null}
+      {statusError ? <ErrorAlert error={statusError} /> : null}
+
+      <Panel
+        flush
+        title="Messages"
         action={
           <MessageFilters
             eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
             showStatus
           />
         }
-      />
-
-      {messages.error ? <ErrorAlert error={messages.error} /> : null}
-      {statusError ? <ErrorAlert error={statusError} /> : null}
-      {(messages.loading && !messages.data) || waitingForStatus ? (
-        <TableSkeleton cols={4} />
-      ) : null}
-      {messages.data && !waitingForStatus && !statusError && visibleMessages.length === 0 ? (
-        <EmptyState
-          icon={ScrollText}
-          title="No messages"
-          description="No messages match these filters, or none have been sent yet."
-        />
-      ) : null}
-      {visibleMessages.length > 0 && !waitingForStatus ? (
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="pl-4">Status</TableHead>
-                <TableHead>Event type</TableHead>
-                <TableHead>Message ID</TableHead>
-                <TableHead>Timestamp</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visibleMessages.map((message: MessageOut) => (
-                <TableRow
-                  key={message.id}
-                  className="cursor-pointer"
-                  onClick={() => router.push(portalPaths.message(message.id))}
-                >
-                  <TableCell className="pl-4">
-                    {statusByMessage[message.id] !== undefined ? (
-                      <StatusBadge status={statusByMessage[message.id]} />
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{message.eventType}</TableCell>
-                  <TableCell>
-                    <Link
-                      href={portalPaths.message(message.id)}
-                      className="font-mono text-xs text-muted-foreground underline-offset-2 hover:underline"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      {message.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDateTime(message.timestamp)}
-                  </TableCell>
-                  <TableCell>
-                    <ChevronRight className="size-4 text-muted-foreground" />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      ) : null}
-      <PaginationBar page={messages} />
+      >
+        {(messages.loading && !messages.data) || waitingForStatus ? (
+          <TableSkeleton cols={4} />
+        ) : null}
+        {messages.data &&
+        !waitingForStatus &&
+        !statusError &&
+        visibleMessages.length === 0 ? (
+          <EmptyState
+            icon={ScrollText}
+            title={filters.hasFilters ? "No matching messages" : "No messages yet"}
+            description={
+              filters.hasFilters
+                ? "Try a different status, event type, or date range."
+                : "Messages appear here once your application sends them."
+            }
+          />
+        ) : null}
+        {visibleMessages.length > 0 && !waitingForStatus ? (
+          <MessageTable
+            rows={visibleMessages.map((message: MessageOut) => ({
+              id: message.id,
+              eventType: message.eventType,
+              timestamp: message.timestamp,
+              status: statusByMessage[message.id],
+              href: portalPaths.message(message.id),
+            }))}
+            onOpen={(href) => router.push(href)}
+          />
+        ) : null}
+        <PaginationBar page={messages} />
+      </Panel>
     </div>
   );
 }

@@ -1,13 +1,4 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -34,32 +25,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { cn } from "@/lib/utils";
 import {
-  Activity,
-  ChevronRight,
+  ChevronDown,
   Copy,
   Eye,
   EyeOff,
-  FlaskConical,
-  KeyRound,
-  LayoutDashboard,
-  Link2,
   Pencil,
+  ScrollText,
   Send,
   Trash2,
 } from "lucide-react";
@@ -82,14 +58,18 @@ import { EndpointForm } from "./endpoint-form";
 import { PortalBreadcrumbs } from "./layout";
 import { MessageFilters, useMessageFilters } from "./message-filters";
 import { firstQueryValue, portalPaths } from "./paths";
+import { MessageTable } from "./message-table";
 import { SvixPlayViewLink } from "./svix-play";
 import {
+  DetailItem,
+  DetailList,
   EmptyState,
   ErrorAlert,
+  EventTypeChip,
   JsonBlock,
   PageHeader,
   PaginationBar,
-  StatusBadge,
+  Panel,
   TableSkeleton,
   formatDateTime,
   getErrorMessage,
@@ -183,40 +163,57 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
 
   if (endpoint.loading || !endpoint.data) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-6 w-64" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-64 w-full" />
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-8 w-96 max-w-full" />
+        </div>
+        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <PortalBreadcrumbs
-        items={[
-          { href: portalPaths.endpoints, label: "Endpoints" },
-          { label: endpoint.data.url },
-        ]}
-      />
-
+    <div className="space-y-8">
       <PageHeader
-        icon={Link2}
+        breadcrumbs={
+          <PortalBreadcrumbs
+            items={[
+              { href: portalPaths.endpoints, label: "Endpoints" },
+              { label: endpoint.data.url },
+            ]}
+          />
+        }
         title={endpoint.data.url}
-        titleClassName="break-all"
-        description={endpoint.data.description || undefined}
+        titleClassName="break-all text-xl"
+        meta={
+          <>
+            <span className="font-mono text-xs">{endpoint.data.id}</span>
+            <span aria-hidden className="text-border">
+              |
+            </span>
+            <span>Created {formatDateTime(endpoint.data.createdAt)}</span>
+          </>
+        }
         action={
           <>
             <SvixPlayViewLink url={endpoint.data.url} />
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive hover:bg-destructive/5 hover:text-destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
               <Trash2 />
-              Delete endpoint
+              Delete
             </Button>
           </>
         }
       />
 
       <Tabs
+        className="gap-4"
         value={tab}
         onValueChange={(value) => {
           router.replace(
@@ -230,155 +227,106 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
         }}
       >
         <TabsList>
-          <TabsTrigger value="overview">
-            <LayoutDashboard />
+          <TabsTrigger value="overview" className="px-3">
             Overview
           </TabsTrigger>
-          <TabsTrigger value="testing">
-            <FlaskConical />
+          <TabsTrigger value="testing" className="px-3">
             Testing
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" className="space-y-6">
-          <AttemptStatsCard endpointId={endpointId} refreshKey={statsRefresh} />
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Link2 className="size-4 text-muted-foreground" />
-                  Endpoint details
-                </CardTitle>
-                {editing ? null : (
-                  <CardAction>
-                    <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                      <Pencil />
-                      Edit
-                    </Button>
-                  </CardAction>
-                )}
-              </CardHeader>
-              <CardContent>
-                {editing ? (
-                  <EndpointForm
-                    endpointId={endpointId}
-                    defaultValues={{
-                      url: endpoint.data.url,
-                      description: endpoint.data.description,
-                      eventTypes: endpoint.data.eventTypes ?? [],
-                    }}
-                    onCancel={() => setEditing(false)}
-                    onSaved={() => {
-                      setEditing(false);
-                      endpoint.reload();
-                    }}
-                  />
-                ) : (
-                  <EndpointDetails
-                    url={endpoint.data.url}
-                    description={endpoint.data.description}
-                    eventTypes={endpoint.data.eventTypes}
-                  />
-                )}
-              </CardContent>
-            </Card>
-            <div className="space-y-6">
-              <SigningSecretCard endpointId={endpointId} />
-            </div>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Activity className="size-4 text-muted-foreground" />
-                Message attempts
-              </CardTitle>
-              <CardDescription>
-                Latest delivery status for messages sent to this endpoint.
-              </CardDescription>
-              <CardAction>
-                <MessageFilters
-                  eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
-                  showStatus
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <TabsContent value="overview">
+            <Panel
+              title="Configuration"
+              description={
+                editing ? "Update where and which messages are delivered." : undefined
+              }
+              action={
+                editing ? null : (
+                  <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                    <Pencil />
+                    Edit
+                  </Button>
+                )
+              }
+            >
+              {editing ? (
+                <EndpointForm
+                  endpointId={endpointId}
+                  defaultValues={{
+                    url: endpoint.data.url,
+                    description: endpoint.data.description,
+                    eventTypes: endpoint.data.eventTypes ?? [],
+                  }}
+                  onCancel={() => setEditing(false)}
+                  onSaved={() => {
+                    setEditing(false);
+                    endpoint.reload();
+                  }}
                 />
-              </CardAction>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {attempts.error ? <ErrorAlert error={attempts.error} /> : null}
-              {attempts.loading && !attempts.data ? <TableSkeleton cols={4} /> : null}
-              {attempts.data?.length === 0 ? (
-                <EmptyState
-                  icon={Activity}
-                  title={filters.hasFilters ? "No matching messages" : "No messages yet"}
-                  description={
-                    filters.hasFilters
-                      ? "No attempts match these filters."
-                      : "Send an example from the Testing tab, or trigger an event from the dashboard."
-                  }
+              ) : (
+                <EndpointDetails
+                  url={endpoint.data.url}
+                  description={endpoint.data.description}
+                  eventTypes={endpoint.data.eventTypes}
                 />
-              ) : null}
-              {attempts.data && attempts.data.length > 0 ? (
-                <div className="overflow-hidden rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead>Status</TableHead>
-                      <TableHead>Event type</TableHead>
-                      <TableHead>Message ID</TableHead>
-                      <TableHead>Timestamp</TableHead>
-                      <TableHead className="w-10" />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {attempts.data.map((message) => (
-                      <TableRow
-                        key={message.id}
-                        className="cursor-pointer"
-                        onClick={() =>
-                          router.push(portalPaths.endpointMessage(endpointId, message.id))
-                        }
-                      >
-                        <TableCell>
-                          <StatusBadge status={message.status} />
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          <Link
-                            href={portalPaths.endpointMessage(endpointId, message.id)}
-                            className="hover:underline"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            {message.eventType}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {message.id}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {formatDateTime(message.timestamp)}
-                        </TableCell>
-                        <TableCell>
-                          <ChevronRight className="size-4 text-muted-foreground" />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                </div>
-              ) : null}
-              <PaginationBar page={attempts} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="testing">
-          <SendExampleCard
-            endpointId={endpointId}
-            subscribedEventTypes={endpoint.data.eventTypes}
-            onSent={() => {
-              attempts.reload();
-              setStatsRefresh((value) => value + 1);
-            }}
-          />
-        </TabsContent>
+              )}
+            </Panel>
+          </TabsContent>
+          <TabsContent value="testing">
+            <SendExampleCard
+              endpointId={endpointId}
+              subscribedEventTypes={endpoint.data.eventTypes}
+              onSent={() => {
+                attempts.reload();
+                setStatsRefresh((value) => value + 1);
+              }}
+            />
+          </TabsContent>
+          <aside className="space-y-6">
+            <AttemptStatsCard endpointId={endpointId} refreshKey={statsRefresh} />
+            <SigningSecretCard endpointId={endpointId} />
+          </aside>
+        </div>
       </Tabs>
+
+      {attempts.error ? <ErrorAlert error={attempts.error} /> : null}
+      <Panel
+        flush
+        title="Message attempts"
+        action={
+          <MessageFilters
+            eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
+            showStatus
+          />
+        }
+      >
+        {attempts.loading && !attempts.data ? <TableSkeleton cols={4} /> : null}
+        {attempts.data?.length === 0 ? (
+          <EmptyState
+            icon={ScrollText}
+            title={filters.hasFilters ? "No matching messages" : "No messages yet"}
+            description={
+              filters.hasFilters
+                ? "Try a different status, event type, or date range."
+                : "Send an example from the Testing tab to see it here."
+            }
+          />
+        ) : null}
+        {attempts.data && attempts.data.length > 0 ? (
+          <MessageTable
+            rows={attempts.data.map((message) => ({
+              id: message.id,
+              eventType: message.eventType,
+              timestamp: message.timestamp,
+              status: message.status,
+              href: portalPaths.endpointMessage(endpointId, message.id),
+            }))}
+            onOpen={(href) => router.push(href)}
+          />
+        ) : null}
+        <PaginationBar page={attempts} />
+      </Panel>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
@@ -393,8 +341,7 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
               Cancel
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={onDelete}>
-              <Trash2 />
-              Delete
+              Delete endpoint
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -407,7 +354,7 @@ const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ATTEMPT_STAT_ITEMS = [
   { key: "success", label: "Succeeded", className: "bg-emerald-500" },
-  { key: "fail", label: "Failed", className: "bg-destructive" },
+  { key: "fail", label: "Failed", className: "bg-red-500" },
   { key: "canceled", label: "Canceled", className: "bg-muted-foreground/40" },
 ] as const;
 
@@ -421,34 +368,29 @@ function EndpointDetails({
   eventTypes?: string[] | null;
 }) {
   return (
-    <dl className="space-y-5 text-sm">
-      <div className="space-y-1">
-        <dt className="text-muted-foreground">Endpoint URL</dt>
-        <dd className="break-all font-mono">{url}</dd>
-      </div>
-      <div className="space-y-1">
-        <dt className="text-muted-foreground">Description</dt>
-        <dd className="whitespace-pre-wrap">
-          {description?.trim() ? description : <span className="text-muted-foreground">—</span>}
-        </dd>
-      </div>
-      <div className="space-y-2">
-        <dt className="text-muted-foreground">Event types</dt>
-        <dd>
-          {eventTypes?.length ? (
-            <div className="flex flex-wrap gap-1.5">
-              {eventTypes.map((eventType) => (
-                <Badge key={eventType} variant="secondary">
-                  {eventType}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            "All event types"
-          )}
-        </dd>
-      </div>
-    </dl>
+    <DetailList>
+      <DetailItem label="URL">
+        <span className="font-mono text-xs break-all">{url}</span>
+      </DetailItem>
+      <DetailItem label="Description">
+        {description?.trim() ? (
+          <span className="whitespace-pre-wrap">{description}</span>
+        ) : (
+          <span className="text-muted-foreground">No description</span>
+        )}
+      </DetailItem>
+      <DetailItem label="Event types">
+        {eventTypes?.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {eventTypes.map((eventType) => (
+              <EventTypeChip key={eventType} name={eventType} />
+            ))}
+          </div>
+        ) : (
+          "All event types"
+        )}
+      </DetailItem>
+    </DetailList>
   );
 }
 
@@ -501,47 +443,42 @@ function AttemptStatsCard({
   const visible = items.filter((item) => item.value > 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Activity className="size-4 text-muted-foreground" />
-          Delivery stats
-        </CardTitle>
-        <CardDescription>Attempted deliveries in the last 7 days.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {error ? <ErrorAlert error={error} /> : null}
-        {loading ? <Skeleton className="h-16 w-full" /> : null}
-        {!loading && !error && total === 0 ? (
-          <p className="text-sm text-muted-foreground">No attempts in the last 7 days.</p>
-        ) : null}
-        {!loading && !error && total > 0 ? (
-          <>
-            <div className="flex h-3 overflow-hidden rounded-full bg-muted">
-              {visible.map((item) => (
-                <div
-                  key={item.key}
-                  className={item.className}
-                  style={{ width: `${(item.value / total) * 100}%` }}
-                  title={`${item.label}: ${item.value.toLocaleString()}`}
-                />
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              {items.map((item) => (
-                <div key={item.key} className="flex items-center gap-2">
-                  <span className={`size-2 rounded-full ${item.className}`} />
-                  <span className="text-muted-foreground">{item.label}</span>
-                  <span className="font-medium tabular-nums">
-                    {item.value.toLocaleString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : null}
-      </CardContent>
-    </Card>
+    <Panel title="Delivery" description="Attempts in the last 7 days">
+      {error ? <ErrorAlert error={error} /> : null}
+      {loading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-1.5 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : null}
+      {!loading && !error ? (
+        <div className="space-y-4">
+          <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+            {visible.map((item) => (
+              <div
+                key={item.key}
+                className={item.className}
+                style={{ width: `${(item.value / total) * 100}%` }}
+                title={`${item.label}: ${item.value.toLocaleString()}`}
+              />
+            ))}
+          </div>
+          <dl className="grid grid-cols-3 gap-2">
+            {items.map((item) => (
+              <div key={item.key}>
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className={cn("size-1.5 rounded-full", item.className)} />
+                  {item.label}
+                </dt>
+                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                  {item.value.toLocaleString()}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+    </Panel>
   );
 }
 
@@ -578,28 +515,23 @@ function SigningSecretCard({ endpointId }: { endpointId: string }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <KeyRound className="size-4 text-muted-foreground" />
-          Signing secret
-        </CardTitle>
-        <CardDescription>
-          Use this secret to verify webhook signatures on your server.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {secret.error ? <ErrorAlert error={secret.error} /> : null}
-        {secret.loading && !secret.data ? <Skeleton className="h-9 w-full" /> : null}
-        {secret.data ? (
-          <div className="flex items-center gap-2">
-            <code className="flex-1 truncate rounded-md border bg-muted/40 px-3 py-2 text-xs">
-              {revealed ? secret.data.key : "whsec_••••••••••••••••"}
+    <Panel
+      title="Signing secret"
+      description="Verify webhook signatures with this secret."
+    >
+      {secret.error ? <ErrorAlert error={secret.error} /> : null}
+      {secret.loading && !secret.data ? <Skeleton className="h-9 w-full" /> : null}
+      {secret.data ? (
+        <div className="space-y-3">
+          <div className="flex h-9 items-center rounded-md border bg-muted/30 pl-3">
+            <code className="min-w-0 flex-1 truncate font-mono text-xs">
+              {revealed ? secret.data.key : "whsec_••••••••••••••••••••"}
             </code>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
+              className="size-8 text-muted-foreground hover:text-foreground"
               aria-label={revealed ? "Hide signing secret" : "Show signing secret"}
               onClick={() => setRevealed((value) => !value)}
             >
@@ -607,19 +539,24 @@ function SigningSecretCard({ endpointId }: { endpointId: string }) {
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
+              className="size-8 text-muted-foreground hover:text-foreground"
               aria-label="Copy signing secret"
               onClick={copySecret}
             >
               <Copy />
             </Button>
           </div>
-        ) : null}
-        <Button type="button" variant="outline" size="sm" onClick={() => setRotateOpen(true)}>
-          Rotate secret
-        </Button>
-      </CardContent>
+          <button
+            type="button"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            onClick={() => setRotateOpen(true)}
+          >
+            Rotate secret
+          </button>
+        </div>
+      ) : null}
       <Dialog open={rotateOpen} onOpenChange={setRotateOpen}>
         <DialogContent>
           <DialogHeader>
@@ -638,7 +575,7 @@ function SigningSecretCard({ endpointId }: { endpointId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </Panel>
   );
 }
 
@@ -734,36 +671,34 @@ function SendExampleCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Send className="size-4 text-muted-foreground" />
-          Send example
-        </CardTitle>
-        <CardDescription>
-          Send a sample payload for any event type to this endpoint. See the{" "}
-          <Link href={portalPaths.eventTypes} className="underline underline-offset-4">
+    <Panel
+      title="Send an example"
+      description={
+        <>
+          Deliver a sample payload to this endpoint. Browse payloads in the{" "}
+          <Link
+            href={portalPaths.eventTypes}
+            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+          >
             event catalog
-          </Link>{" "}
-          for descriptions and schemas.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {eventTypes.error ? <ErrorAlert error={eventTypes.error} /> : null}
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          </Link>
+          .
+        </>
+      }
+    >
+      {eventTypes.error ? <ErrorAlert error={eventTypes.error} /> : null}
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
             <FormField
               control={form.control}
               name="eventType"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Event type</FormLabel>
-                  <Select
-                    value={field.value || undefined}
-                    onValueChange={field.onChange}
-                  >
+                  <Select value={field.value || undefined} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className="w-full max-w-md">
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select an event type" />
                       </SelectTrigger>
                     </FormControl>
@@ -797,63 +732,74 @@ function SendExampleCard({
                 </FormItem>
               )}
             />
-            {selectedEventTypeName ? (
-              <div className="space-y-3">
-                {selectedEventType?.description &&
-                selectedEventType.description !== selectedEventType.name ? (
-                  <p className="text-sm text-muted-foreground">
-                    {selectedEventType.description}
-                  </p>
-                ) : null}
-                {schemaError ? <ErrorAlert error={schemaError} /> : null}
-                {schemaLoading ? <Skeleton className="h-32 w-full" /> : null}
-                {examples.length > 1 ? (
-                  <FormField
-                    control={form.control}
-                    name="exampleIndex"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Example</FormLabel>
-                        <Select
-                          value={String(field.value)}
-                          onValueChange={(value) => field.onChange(Number(value))}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full max-w-md">
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {examples.map((_, index) => (
-                              <SelectItem key={index} value={String(index)}>
-                                Example {index + 1}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormItem>
-                    )}
-                  />
-                ) : null}
-                {examples[exampleIndex] !== undefined ? (
-                  <div>
-                    <h3 className="mb-2 text-sm font-medium">Example payload</h3>
-                    <JsonBlock value={examples[exampleIndex]} />
+            <FormField
+              control={form.control}
+              name="exampleIndex"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Example</FormLabel>
+                  <Select
+                    value={examples.length > 0 ? String(field.value) : ""}
+                    disabled={examples.length < 2}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="None" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {examples.map((_, index) => (
+                        <SelectItem key={index} value={String(index)}>
+                          Example {index + 1}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )}
+            />
+          </div>
+          {selectedEventTypeName ? (
+            <div className="space-y-4">
+              {selectedEventType?.description &&
+              selectedEventType.description !== selectedEventType.name ? (
+                <p className="text-sm text-muted-foreground">
+                  {selectedEventType.description}
+                </p>
+              ) : null}
+              {schemaError ? <ErrorAlert error={schemaError} /> : null}
+              {schemaLoading ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
+              {!schemaLoading && examples[exampleIndex] !== undefined ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Payload</p>
+                  <JsonBlock value={examples[exampleIndex]} />
+                </div>
+              ) : null}
+              {!schemaLoading && selectedEventType && !hasExample ? (
+                <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                  This event type has no example payloads.
+                </p>
+              ) : null}
+              {!schemaLoading && schema ? (
+                <details className="group rounded-lg border">
+                  <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                    Schema
+                    <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="border-t p-3">
+                    <JsonBlock value={schema} className="border-0 bg-transparent p-1" />
                   </div>
-                ) : null}
-                {!schemaLoading && selectedEventType && !schema ? (
-                  <p className="text-sm text-muted-foreground">
-                    There is no schema defined for this event type.
-                  </p>
-                ) : null}
-                {!schemaLoading && schema ? (
-                  <div>
-                    <h3 className="mb-2 text-sm font-medium">Schema</h3>
-                    <JsonBlock value={schema} />
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
+                </details>
+              ) : null}
+              {!schemaLoading && selectedEventType && !schema ? (
+                <p className="text-sm text-muted-foreground">
+                  No schema is defined for this event type.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="-mx-5 -mb-5 flex items-center justify-end gap-3 rounded-b-xl border-t bg-muted/30 px-5 py-3">
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="inline-flex">
@@ -877,9 +823,9 @@ function SendExampleCard({
                 </TooltipContent>
               ) : null}
             </Tooltip>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+          </div>
+        </form>
+      </Form>
+    </Panel>
   );
 }

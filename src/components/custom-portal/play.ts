@@ -2,8 +2,7 @@ const PLAY_URL = "https://play.svix.com";
 const PLAY_URL_IN = `${PLAY_URL}/in/`;
 
 function generateToken(length: number): string {
-  const base62 =
-    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  const base62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   const array = new Uint8Array(length);
   window.crypto.getRandomValues(array);
   let token = "";

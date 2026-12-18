@@ -120,7 +120,9 @@ function localDay(date: Date) {
 }
 
 function localTime(date: Date) {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return `${String(date.getHours()).padStart(2, "0")}:${String(
+    date.getMinutes()
+  ).padStart(2, "0")}`;
 }
 
 function customParts(value: string | undefined) {
@@ -183,7 +185,8 @@ export function useMessageFilters() {
     after,
     before,
     status,
-    filterCount: selectedEventTypes.length + (afterActive ? 1 : 0) + (beforeActive ? 1 : 0),
+    filterCount:
+      selectedEventTypes.length + (afterActive ? 1 : 0) + (beforeActive ? 1 : 0),
     hasFilters: Boolean(
       selectedEventTypes.length || afterActive || beforeActive || statusParam
     ),
@@ -228,21 +231,23 @@ export function MessageFilters({
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {showStatus ? (
-        <div className="inline-flex">
-          {STATUS_OPTIONS.map((option, index) => {
+        <div
+          role="group"
+          aria-label="Status"
+          className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
+        >
+          {STATUS_OPTIONS.map((option) => {
             const active = (filters.statusParam ?? "all") === option.value;
             return (
               <button
                 key={option.value}
                 type="button"
+                aria-pressed={active}
                 className={cn(
-                  "h-8 border px-3 text-xs font-medium",
-                  index === 0 && "rounded-l-md",
-                  index === STATUS_OPTIONS.length - 1 && "rounded-r-md",
-                  index > 0 && "-ml-px",
+                  "h-full rounded-md px-2.5 text-xs font-medium transition-colors",
                   active
-                    ? "relative z-10 bg-muted text-foreground shadow-inner"
-                    : "bg-background text-foreground hover:bg-muted"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
                 onClick={() => filters.setFilter("status", option.value)}
               >
@@ -263,7 +268,7 @@ export function MessageFilters({
           <SlidersHorizontal />
           Filters
           {filters.filterCount > 0 ? (
-            <span className="flex size-5 items-center justify-center rounded-full bg-muted text-xs">
+            <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none text-primary-foreground tabular-nums">
               {filters.filterCount}
             </span>
           ) : null}
@@ -277,7 +282,10 @@ export function MessageFilters({
             after={filters.after}
             before={filters.before}
             onEventTypesChange={(names) =>
-              filters.setFilter("eventTypes", names.length > 0 ? names.join(",") : undefined)
+              filters.setFilter(
+                "eventTypes",
+                names.length > 0 ? names.join(",") : undefined
+              )
             }
             onDateChange={filters.setFilter}
           />
@@ -307,13 +315,12 @@ function FilterPanel({
   onDateChange: (key: string, value: string | undefined) => void;
 }) {
   const upperBound = before ?? new Date();
-  const wideRange =
-    !after || upperBound.getTime() - after.getTime() > NINETY_DAYS_MS;
+  const wideRange = !after || upperBound.getTime() - after.getTime() > NINETY_DAYS_MS;
 
   return (
-    <div className="absolute top-full right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-3 text-popover-foreground shadow-md">
+    <div className="absolute top-full right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
       <Tabs defaultValue="eventType">
-        <TabsList className="h-auto w-full justify-stretch rounded-none bg-transparent p-0">
+        <TabsList className="w-full">
           <FilterTab value="eventType">Event types</FilterTab>
           <FilterTab value="after">After</FilterTab>
           <FilterTab value="before">Before</FilterTab>
@@ -333,7 +340,9 @@ function FilterPanel({
             onChange={(value) =>
               onDateChange("after", value === "earliest" ? undefined : value)
             }
-            helper={wideRange ? "Results will only be shown within a 90 day window." : undefined}
+            helper={
+              wideRange ? "Results will only be shown within a 90 day window." : undefined
+            }
           />
         </TabsContent>
         <TabsContent value="before" className="mt-3">
@@ -341,8 +350,12 @@ function FilterPanel({
             choices={BEFORE_CHOICES}
             value={beforeParam}
             fallback="now"
-            onChange={(value) => onDateChange("before", value === "now" ? undefined : value)}
-            helper={wideRange ? "Results will only be shown within a 90 day window." : undefined}
+            onChange={(value) =>
+              onDateChange("before", value === "now" ? undefined : value)
+            }
+            helper={
+              wideRange ? "Results will only be shown within a 90 day window." : undefined
+            }
           />
         </TabsContent>
       </Tabs>
@@ -352,10 +365,7 @@ function FilterPanel({
 
 function FilterTab({ value, children }: { value: string; children: string }) {
   return (
-    <TabsTrigger
-      value={value}
-      className="flex-1 rounded-none border-b-2 border-transparent px-1 py-2 text-xs shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-    >
+    <TabsTrigger value={value} className="text-xs">
       {children}
     </TabsTrigger>
   );
@@ -378,7 +388,9 @@ function EventTypeFilter({
 
   function toggle(name: string) {
     onChange(
-      selected.includes(name) ? selected.filter((item) => item !== name) : [...selected, name]
+      selected.includes(name)
+        ? selected.filter((item) => item !== name)
+        : [...selected, name]
     );
   }
 
@@ -394,13 +406,15 @@ function EventTypeFilter({
           className="h-8 pl-8 text-sm"
         />
       </div>
-      <div className="relative max-h-64 overflow-y-auto rounded-md border p-1">
+      <div className="relative max-h-64 overflow-y-auto rounded-lg border p-1">
         {names.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             No events available.
           </p>
         ) : visible.length === 0 ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">No matches.</p>
+          <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+            No matches.
+          </p>
         ) : (
           visible.map((name) => (
             <label
@@ -416,7 +430,7 @@ function EventTypeFilter({
           ))
         )}
       </div>
-      <p className="text-xs">
+      <p className="px-0.5 text-xs">
         {selected.length === 0 ? (
           <span className="text-muted-foreground">
             Showing all events. Select from the list to filter.
@@ -453,7 +467,9 @@ function DateChoices({
   onChange: (value: string) => void;
   helper?: string;
 }) {
-  const [selection, setSelection] = useState(() => choiceFromParam(value, fallback, choices));
+  const [selection, setSelection] = useState(() =>
+    choiceFromParam(value, fallback, choices)
+  );
 
   useEffect(() => {
     setSelection(choiceFromParam(value, fallback, choices));
@@ -461,18 +477,19 @@ function DateChoices({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         {choices.map((choice) => {
           const active = selection === choice.value;
           return (
             <button
               key={choice.value}
               type="button"
+              aria-pressed={active}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs",
+                "h-7 rounded-md border px-2.5 text-xs font-medium transition-colors",
                 active
-                  ? "border-primary bg-primary font-semibold text-primary-foreground"
-                  : "bg-background hover:bg-muted"
+                  ? "border-foreground bg-foreground text-background"
+                  : "bg-background text-foreground hover:bg-muted"
               )}
               onClick={() => {
                 setSelection(choice.value);
@@ -524,7 +541,12 @@ function CustomDateFields({
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-        <Input type="date" className="h-8" value={day} onChange={(event) => setDay(event.target.value)} />
+        <Input
+          type="date"
+          className="h-8"
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
+        />
         <Input
           type="time"
           className="h-8"
