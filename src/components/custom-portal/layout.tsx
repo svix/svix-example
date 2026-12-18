@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { SvixProvider } from "svix-react";
-import { PORTAL_BASE, portalPaths } from "./paths";
+import { portalPaths } from "./paths";
 import { ErrorAlert } from "./ui";
 
 const NAV_ITEMS = [
@@ -82,9 +82,7 @@ function PortalNav({ currentPath }: { currentPath: string }) {
     <nav className="flex gap-6 overflow-x-auto border-b">
       {NAV_ITEMS.map((item) => {
         const active =
-          item.href === portalPaths.endpoints
-            ? currentPath.startsWith(`${PORTAL_BASE}/endpoints`)
-            : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+          currentPath === item.href || currentPath.startsWith(`${item.href}/`);
         const Icon = item.icon;
         return (
           <Link

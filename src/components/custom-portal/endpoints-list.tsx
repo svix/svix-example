@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ChevronRight, Plus, Webhook } from "lucide-react";
+import { Plus, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEndpoints } from "svix-react";
@@ -17,6 +17,7 @@ import {
   ErrorAlert,
   EventTypeChip,
   PageHeader,
+  RowChevron,
   PaginationBar,
   Panel,
   TableSkeleton,
@@ -39,7 +40,6 @@ export function EndpointsList() {
     <div className="space-y-6">
       <PageHeader
         title="Endpoints"
-        description="URLs that receive webhook messages for this application."
         action={addButton}
       />
 
@@ -62,7 +62,6 @@ export function EndpointsList() {
             <TableHeader>
               <TableRow>
                 <TableHead>URL</TableHead>
-                <TableHead className="hidden lg:table-cell">Description</TableHead>
                 <TableHead>Events</TableHead>
                 <TableHead className="hidden md:table-cell">Created</TableHead>
                 <TableHead className="w-10" />
@@ -75,7 +74,7 @@ export function EndpointsList() {
                   className="group cursor-pointer"
                   onClick={() => router.push(portalPaths.endpoint(endpoint.id))}
                 >
-                  <TableCell className="max-w-[60vw] md:max-w-sm">
+                  <TableCell className="max-w-[60vw] md:max-w-md">
                     <Link
                       href={portalPaths.endpoint(endpoint.id)}
                       className="block truncate font-medium hover:underline"
@@ -84,9 +83,9 @@ export function EndpointsList() {
                     >
                       {endpoint.url}
                     </Link>
-                  </TableCell>
-                  <TableCell className="hidden max-w-[14rem] truncate text-muted-foreground lg:table-cell">
-                    {endpoint.description || "—"}
+                    <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                      {endpoint.description?.trim() || "No description"}
+                    </p>
                   </TableCell>
                   <TableCell>
                     <EventTypeSummary eventTypes={endpoint.eventTypes} />
@@ -95,7 +94,7 @@ export function EndpointsList() {
                     {formatDateTime(endpoint.createdAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <ChevronRight className="inline size-4 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
+                    <RowChevron />
                   </TableCell>
                 </TableRow>
               ))}

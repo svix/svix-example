@@ -10,11 +10,11 @@ import {
   ChevronRight,
   Copy,
   Inbox,
+  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { MessageStatus } from "svix";
-import type { MessageEndpointOut } from "svix";
+import { MessageStatus, type MessageEndpointOut } from "svix";
 import type { SvixPaginatedData } from "svix-react";
 
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
@@ -48,6 +48,25 @@ function formatErrorDetail(detail: unknown): string | undefined {
     }
   }
   return undefined;
+}
+
+export const inlineLinkClass =
+  "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
+
+export function eventTypeDescription(name: string, description?: string | null) {
+  if (!description || description === name) {
+    return undefined;
+  }
+  return description;
+}
+
+export async function copyText(text: string, message = "Copied") {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(message);
+  } catch (error) {
+    toast.error(getErrorMessage(error));
+  }
 }
 
 export function getErrorMessage(error: unknown): string {
@@ -106,7 +125,6 @@ export function Panel({
   title,
   description,
   action,
-  footer,
   flush,
   className,
   children,
@@ -114,7 +132,6 @@ export function Panel({
   title?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
-  footer?: ReactNode;
   flush?: boolean;
   className?: string;
   children: ReactNode;
@@ -143,11 +160,6 @@ export function Panel({
       >
         {children}
       </div>
-      {footer ? (
-        <footer className="flex items-center justify-end gap-2 border-t px-5 py-3">
-          {footer}
-        </footer>
-      ) : null}
     </section>
   );
 }
@@ -185,8 +197,10 @@ export function EventTypeChip({ name }: { name: string }) {
   );
 }
 
-export function Mono({ className, ...props }: ComponentProps<"span">) {
-  return <span className={cn("font-mono text-xs", className)} {...props} />;
+export function RowChevron() {
+  return (
+    <ChevronRight className="inline size-4 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
+  );
 }
 
 export function ErrorAlert({
@@ -240,6 +254,30 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
   );
 }
 
+export function RefreshButton({
+  onClick,
+  loading,
+  label,
+}: {
+  onClick: () => void;
+  loading?: boolean;
+  label: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-8 text-muted-foreground hover:text-foreground"
+      aria-label={label}
+      disabled={loading}
+      onClick={onClick}
+    >
+      <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
+    </Button>
+  );
+}
+
 export function PaginationBar<T>({ page }: { page: SvixPaginatedData<T> }) {
   if (!page.hasPrevPage && !page.hasNextPage) {
     return null;
@@ -269,6 +307,11 @@ export function PaginationBar<T>({ page }: { page: SvixPaginatedData<T> }) {
   );
 }
 
+const mutedStatus = {
+  className: "border-border bg-muted text-muted-foreground",
+  dot: "bg-muted-foreground/60",
+};
+
 const STATUS_STYLES: Record<number, { label: string; className: string; dot: string }> = {
   [MessageStatus.Success]: {
     label: "Succeeded",
@@ -290,19 +333,11 @@ const STATUS_STYLES: Record<number, { label: string; className: string; dot: str
     className: "border-sky-200 bg-sky-50 text-sky-700",
     dot: "bg-sky-500",
   },
-  [MessageStatus.Canceled]: {
-    label: "Canceled",
-    className: "border-border bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground/60",
-  },
+  [MessageStatus.Canceled]: { label: "Canceled", ...mutedStatus },
 };
 
 export function StatusBadge({ status }: { status: MessageStatus | number }) {
-  const style = STATUS_STYLES[status] ?? {
-    label: "Unknown",
-    className: "border-border bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground/60",
-  };
+  const style = STATUS_STYLES[status] ?? { label: "Unknown", ...mutedStatus };
 
   return (
     <span
@@ -341,15 +376,6 @@ export function aggregateDestinationStatus(
 export function JsonBlock({ value, className }: { value: unknown; className?: string }) {
   const text = JSON.stringify(value, null, 2);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success("Copied");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    }
-  }
-
   return (
     <div className="relative">
       <Button
@@ -358,7 +384,7 @@ export function JsonBlock({ value, className }: { value: unknown; className?: st
         size="icon"
         className="absolute top-2 right-2 size-7 text-muted-foreground hover:text-foreground"
         aria-label="Copy JSON"
-        onClick={copy}
+        onClick={() => copyText(text)}
       >
         <Copy className="size-3.5" />
       </Button>

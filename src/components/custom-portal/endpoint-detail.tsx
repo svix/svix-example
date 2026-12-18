@@ -34,6 +34,8 @@ import {
   Copy,
   Eye,
   EyeOff,
+  FlaskConical,
+  LayoutList,
   Pencil,
   ScrollText,
   Send,
@@ -68,8 +70,12 @@ import {
   EventTypeChip,
   JsonBlock,
   PageHeader,
+  copyText,
+  eventTypeDescription,
+  inlineLinkClass,
   PaginationBar,
   Panel,
+  RefreshButton,
   TableSkeleton,
   formatDateTime,
   getErrorMessage,
@@ -77,7 +83,6 @@ import {
 
 const sendExampleSchema = z.object({
   eventType: z.string().min(1, "Select an event type"),
-  exampleIndex: z.number().int().min(0),
 });
 
 const SVIX_PING_EVENT: EventTypeOut = {
@@ -129,19 +134,12 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
   const [statsRefresh, setStatsRefresh] = useState(0);
   const filters = useMessageFilters();
   const eventTypes = useEventTypes({ limit: 250 });
-  const eventTypeFilter = useMemo(
-    () =>
-      filters.selectedEventTypes.length > 0
-        ? (filters.selectedEventTypes.map((name) => ({ name })) as EventTypeOut[])
-        : undefined,
-    [filters.selectedEventTypes]
-  );
   const attempts = useAttemptedMessages(endpointId, {
     limit: 20,
     status: filters.status,
     after: filters.after,
     before: filters.before,
-    eventTypes: eventTypeFilter,
+    eventTypes: filters.eventTypes,
   });
 
   async function onDelete() {
@@ -226,11 +224,13 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
           );
         }}
       >
-        <TabsList>
-          <TabsTrigger value="overview" className="px-3">
+        <TabsList className="h-10">
+          <TabsTrigger value="overview" className="px-4">
+            <LayoutList />
             Overview
           </TabsTrigger>
-          <TabsTrigger value="testing" className="px-3">
+          <TabsTrigger value="testing" className="px-4">
+            <FlaskConical />
             Testing
           </TabsTrigger>
         </TabsList>
@@ -295,10 +295,21 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
         flush
         title="Message attempts"
         action={
-          <MessageFilters
-            eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
-            showStatus
-          />
+          <>
+            <RefreshButton
+              label="Refresh attempts"
+              loading={attempts.loading}
+              onClick={() => {
+                attempts.reload();
+                setStatsRefresh((value) => value + 1);
+              }}
+            />
+            <MessageFilters
+              eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
+              filters={filters}
+              showStatus
+            />
+          </>
         }
       >
         {attempts.loading && !attempts.data ? <TableSkeleton cols={4} /> : null}
@@ -488,15 +499,9 @@ function SigningSecretCard({ endpointId }: { endpointId: string }) {
   const [rotateOpen, setRotateOpen] = useState(false);
   const [rotating, setRotating] = useState(false);
 
-  async function copySecret() {
-    if (!secret.data?.key) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(secret.data.key);
-      toast.success("Signing secret copied");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+  function copySecret() {
+    if (secret.data?.key) {
+      copyText(secret.data.key, "Signing secret copied");
     }
   }
 
@@ -592,76 +597,82 @@ function SendExampleCard({
   const eventTypes = useEventTypes({ limit: 250, withContent: true });
   const form = useForm<z.infer<typeof sendExampleSchema>>({
     resolver: zodResolver(sendExampleSchema),
-    defaultValues: { eventType: "", exampleIndex: 0 },
+    defaultValues: { eventType: "" },
   });
   const selectedEventTypeName = form.watch("eventType");
-  const exampleIndex = form.watch("exampleIndex");
   const [selectedEventType, setSelectedEventType] = useState<EventTypeOut>();
   const [schemaError, setSchemaError] = useState<unknown>();
   const [schemaLoading, setSchemaLoading] = useState(false);
 
   const allEventTypes = eventTypes.data ?? [];
-  const subscribedNames = subscribedEventTypes?.length
-    ? subscribedEventTypes
-    : allEventTypes.map((eventType) => eventType.name);
-  const subscribed = allEventTypes.filter((eventType) =>
-    subscribedNames.includes(eventType.name)
+  const subscribedNames = new Set(
+    subscribedEventTypes?.length
+      ? subscribedEventTypes
+      : allEventTypes.map((eventType) => eventType.name)
   );
-  const unsubscribed = allEventTypes.filter(
-    (eventType) => !subscribedNames.includes(eventType.name)
-  );
-  const hasEvents = allEventTypes.length > 0;
+  const eventGroups = [
+    {
+      label: "Subscribed",
+      eventTypes: allEventTypes.filter((eventType) =>
+        subscribedNames.has(eventType.name)
+      ),
+    },
+    {
+      label: "Other",
+      eventTypes: allEventTypes.filter(
+        (eventType) => !subscribedNames.has(eventType.name)
+      ),
+    },
+  ];
 
   useEffect(() => {
-    form.setValue("exampleIndex", 0);
-    if (!selectedEventTypeName) {
-      setSelectedEventType(undefined);
-      setSchemaError(undefined);
-      return;
-    }
-
-    if (selectedEventTypeName === "svix.ping") {
-      setSelectedEventType(SVIX_PING_EVENT);
-      setSchemaError(undefined);
-      return;
-    }
-
     let cancelled = false;
-    setSchemaLoading(true);
-    setSchemaError(undefined);
-    svix.eventType
-      .get(selectedEventTypeName)
-      .then((eventType) => {
-        if (!cancelled) {
-          setSelectedEventType(eventType);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setSelectedEventType(undefined);
-          setSchemaError(error);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setSchemaLoading(false);
-        }
-      });
+
+    if (!selectedEventTypeName || selectedEventTypeName === "svix.ping") {
+      setSelectedEventType(
+        selectedEventTypeName === "svix.ping" ? SVIX_PING_EVENT : undefined
+      );
+      setSchemaError(undefined);
+    } else {
+      setSchemaLoading(true);
+      setSchemaError(undefined);
+      svix.eventType
+        .get(selectedEventTypeName)
+        .then((eventType) => {
+          if (!cancelled) {
+            setSelectedEventType(eventType);
+          }
+        })
+        .catch((error) => {
+          if (!cancelled) {
+            setSelectedEventType(undefined);
+            setSchemaError(error);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setSchemaLoading(false);
+          }
+        });
+    }
 
     return () => {
       cancelled = true;
     };
-  }, [form, selectedEventTypeName, svix]);
+  }, [selectedEventTypeName, svix]);
 
   const schema = selectedEventType?.schemas?.["1"];
   const examples = useMemo(() => getSchemaExamples(schema), [schema]);
   const hasExample = examples.length > 0;
+  const description = selectedEventType
+    ? eventTypeDescription(selectedEventType.name, selectedEventType.description)
+    : undefined;
 
   async function onSubmit(values: z.infer<typeof sendExampleSchema>) {
     try {
       await svix.endpoint.sendExample(appId, endpointId, {
         eventType: values.eventType,
-        exampleIndex: values.exampleIndex,
+        exampleIndex: 0,
       });
       toast.success("Example message sent");
       onSent();
@@ -676,10 +687,7 @@ function SendExampleCard({
       description={
         <>
           Deliver a sample payload to this endpoint. Browse payloads in the{" "}
-          <Link
-            href={portalPaths.eventTypes}
-            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
-          >
+          <Link href={portalPaths.eventTypes} className={inlineLinkClass}>
             event catalog
           </Link>
           .
@@ -689,91 +697,51 @@ function SendExampleCard({
       {eventTypes.error ? <ErrorAlert error={eventTypes.error} /> : null}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-            <FormField
-              control={form.control}
-              name="eventType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Event type</FormLabel>
-                  <Select value={field.value || undefined} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select an event type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {!hasEvents ? (
-                        <SelectItem value="svix.ping">svix.ping</SelectItem>
-                      ) : null}
-                      {subscribed.length > 0 ? (
-                        <SelectGroup>
-                          <SelectLabel>Subscribed</SelectLabel>
-                          {subscribed.map((eventType) => (
+          <FormField
+            control={form.control}
+            name="eventType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Event type</FormLabel>
+                <Select value={field.value || undefined} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select an event type" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {allEventTypes.length === 0 ? (
+                      <SelectItem value="svix.ping">svix.ping</SelectItem>
+                    ) : null}
+                    {eventGroups.map((group) =>
+                      group.eventTypes.length > 0 ? (
+                        <SelectGroup key={group.label}>
+                          <SelectLabel>{group.label}</SelectLabel>
+                          {group.eventTypes.map((eventType) => (
                             <SelectItem key={eventType.name} value={eventType.name}>
                               {eventType.name}
                             </SelectItem>
                           ))}
                         </SelectGroup>
-                      ) : null}
-                      {unsubscribed.length > 0 ? (
-                        <SelectGroup>
-                          <SelectLabel>Other</SelectLabel>
-                          {unsubscribed.map((eventType) => (
-                            <SelectItem key={eventType.name} value={eventType.name}>
-                              {eventType.name}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      ) : null}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="exampleIndex"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Example</FormLabel>
-                  <Select
-                    value={examples.length > 0 ? String(field.value) : ""}
-                    disabled={examples.length < 2}
-                    onValueChange={(value) => field.onChange(Number(value))}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="None" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {examples.map((_, index) => (
-                        <SelectItem key={index} value={String(index)}>
-                          Example {index + 1}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-          </div>
+                      ) : null
+                    )}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           {selectedEventTypeName ? (
             <div className="space-y-4">
-              {selectedEventType?.description &&
-              selectedEventType.description !== selectedEventType.name ? (
-                <p className="text-sm text-muted-foreground">
-                  {selectedEventType.description}
-                </p>
+              {description ? (
+                <p className="text-sm text-muted-foreground">{description}</p>
               ) : null}
               {schemaError ? <ErrorAlert error={schemaError} /> : null}
               {schemaLoading ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
-              {!schemaLoading && examples[exampleIndex] !== undefined ? (
+              {!schemaLoading && examples[0] !== undefined ? (
                 <div className="space-y-2">
                   <p className="text-sm font-medium">Payload</p>
-                  <JsonBlock value={examples[exampleIndex]} />
+                  <JsonBlock value={examples[0]} />
                 </div>
               ) : null}
               {!schemaLoading && selectedEventType && !hasExample ? (

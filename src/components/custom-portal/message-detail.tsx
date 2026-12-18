@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { Clock, RotateCw } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { MessageAttemptOut, MessageOut } from "svix";
@@ -30,6 +29,7 @@ import {
   PageHeader,
   PaginationBar,
   Panel,
+  RefreshButton,
   StatusBadge,
   TableSkeleton,
   aggregateDestinationStatus,
@@ -81,10 +81,6 @@ export function MessageDetail({
     };
   }, [svix, appId, messageId]);
 
-  const crumbs = endpointId
-    ? null
-    : [{ href: portalPaths.messages, label: "Message logs" }, { label: messageId }];
-
   if (error) {
     return <ErrorAlert error={error} title="Could not load message" />;
   }
@@ -109,7 +105,12 @@ export function MessageDetail({
           endpointId ? (
             <EndpointMessageCrumbs endpointId={endpointId} messageId={messageId} />
           ) : (
-            <PortalBreadcrumbs items={crumbs ?? []} />
+            <PortalBreadcrumbs
+              items={[
+                { href: portalPaths.messages, label: "Message logs" },
+                { label: messageId },
+              ]}
+            />
           )
         }
         title={message.eventType}
@@ -147,7 +148,20 @@ export function MessageDetail({
       </div>
 
       {attempts.error ? <ErrorAlert error={attempts.error} /> : null}
-      <Panel flush title="Delivery attempts">
+      <Panel
+        flush
+        title="Delivery attempts"
+        action={
+          <RefreshButton
+            label="Refresh attempts"
+            loading={attempts.loading || endpoints.loading}
+            onClick={() => {
+              attempts.reload();
+              endpoints.reload();
+            }}
+          />
+        }
+      >
         {attempts.loading && !attempts.data ? <TableSkeleton cols={5} /> : null}
         {attempts.data?.length === 0 ? (
           <EmptyState
@@ -194,6 +208,16 @@ function SideDetail({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+function responseTone(code: number) {
+  if (code >= 200 && code < 300) {
+    return "text-emerald-700";
+  }
+  if (code === 0 || code >= 400) {
+    return "text-red-700";
+  }
+  return "text-foreground";
+}
+
 function AttemptRow({
   attempt,
   onResent,
@@ -218,12 +242,7 @@ function AttemptRow({
   }
 
   const code = attempt.responseStatusCode;
-  const codeTone =
-    code >= 200 && code < 300
-      ? "text-emerald-700"
-      : code === 0 || code >= 400
-      ? "text-red-700"
-      : "text-foreground";
+  const codeTone = responseTone(code);
 
   return (
     <>
@@ -232,13 +251,9 @@ function AttemptRow({
           <StatusBadge status={attempt.status} />
         </TableCell>
         <TableCell className="max-w-[18rem] md:max-w-sm">
-          <Link
-            href={portalPaths.endpoint(attempt.endpointId)}
-            className="block truncate font-mono text-xs hover:underline"
-            title={attempt.url}
-          >
+          <span className="block truncate font-mono text-xs" title={attempt.url}>
             {attempt.url}
-          </Link>
+          </span>
         </TableCell>
         <TableCell className={cn("text-sm font-medium tabular-nums", codeTone)}>
           {code === 0 ? "No response" : code}

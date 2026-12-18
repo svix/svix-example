@@ -1,7 +1,6 @@
 import { ScrollText } from "lucide-react";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
-import type { EventTypeOut, MessageOut } from "svix";
 import { MessageStatus } from "svix";
 import { useEventTypes, useMessages, useSvix } from "svix-react";
 import { MessageFilters, useMessageFilters } from "./message-filters";
@@ -13,6 +12,7 @@ import {
   PageHeader,
   PaginationBar,
   Panel,
+  RefreshButton,
   TableSkeleton,
   aggregateDestinationStatus,
 } from "./ui";
@@ -22,64 +22,59 @@ export function MessagesList() {
   const { svix, appId } = useSvix();
   const filters = useMessageFilters();
   const eventTypes = useEventTypes({ limit: 250 });
-  const eventTypeFilter = useMemo(
-    () =>
-      filters.selectedEventTypes.length > 0
-        ? (filters.selectedEventTypes.map((name) => ({ name })) as EventTypeOut[])
-        : undefined,
-    [filters.selectedEventTypes]
-  );
   const messages = useMessages({
     limit: filters.status !== undefined ? 50 : 20,
     after: filters.after,
     before: filters.before,
-    eventTypes: eventTypeFilter,
+    eventTypes: filters.eventTypes,
   });
   const [statusByMessage, setStatusByMessage] = useState<Record<string, MessageStatus>>(
     {}
   );
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState<unknown>();
+  const [loadedStatusKey, setLoadedStatusKey] = useState<string>();
+  const messageKey = (messages.data ?? []).map((message) => message.id).join(",");
 
   useEffect(() => {
-    if (!messages.data) {
-      return;
-    }
-
     let cancelled = false;
-    setStatusLoading(true);
-    setStatusError(undefined);
+    const data = messages.data;
 
-    Promise.all(
-      messages.data.map(async (message) => {
-        const destinations = await svix.messageAttempt.listAttemptedDestinations(
-          appId,
-          message.id,
-          { limit: 50 }
-        );
-        return [message.id, aggregateDestinationStatus(destinations.data)] as const;
-      })
-    )
-      .then((entries) => {
-        if (!cancelled) {
-          setStatusByMessage(Object.fromEntries(entries));
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setStatusError(error);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setStatusLoading(false);
-        }
-      });
+    if (data) {
+      setStatusLoading(true);
+      setStatusError(undefined);
+      Promise.all(
+        data.map(async (message) => {
+          const destinations = await svix.messageAttempt.listAttemptedDestinations(
+            appId,
+            message.id,
+            { limit: 50 }
+          );
+          return [message.id, aggregateDestinationStatus(destinations.data)] as const;
+        })
+      )
+        .then((entries) => {
+          if (!cancelled) {
+            setStatusByMessage(Object.fromEntries(entries));
+            setLoadedStatusKey(messageKey);
+          }
+        })
+        .catch((error) => {
+          if (!cancelled) {
+            setStatusError(error);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setStatusLoading(false);
+          }
+        });
+    }
 
     return () => {
       cancelled = true;
     };
-  }, [appId, messages.data, svix]);
+  }, [appId, messageKey, messages.data, svix]);
 
   const visibleMessages = useMemo(() => {
     const data = messages.data ?? [];
@@ -92,7 +87,8 @@ export function MessagesList() {
     return data.filter((message) => statusByMessage[message.id] === filters.status);
   }, [filters.status, messages.data, statusByMessage, statusError]);
 
-  const waitingForStatus = Boolean(messages.data) && statusLoading;
+  const waitingForStatus =
+    Boolean(messages.data) && statusLoading && loadedStatusKey !== messageKey;
 
   return (
     <div className="space-y-6">
@@ -108,10 +104,18 @@ export function MessagesList() {
         flush
         title="Messages"
         action={
-          <MessageFilters
-            eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
-            showStatus
-          />
+          <>
+            <RefreshButton
+              label="Refresh messages"
+              loading={messages.loading || statusLoading}
+              onClick={() => messages.reload()}
+            />
+            <MessageFilters
+              eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
+              filters={filters}
+              showStatus
+            />
+          </>
         }
       >
         {(messages.loading && !messages.data) || waitingForStatus ? (
@@ -133,7 +137,7 @@ export function MessagesList() {
         ) : null}
         {visibleMessages.length > 0 && !waitingForStatus ? (
           <MessageTable
-            rows={visibleMessages.map((message: MessageOut) => ({
+            rows={visibleMessages.map((message) => ({
               id: message.id,
               eventType: message.eventType,
               timestamp: message.timestamp,

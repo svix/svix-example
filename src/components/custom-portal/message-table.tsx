@@ -5,10 +5,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { MessageStatus } from "svix";
-import { DataTable, StatusBadge, formatDateTime } from "./ui";
+import { DataTable, RowChevron, StatusBadge, formatDateTime } from "./ui";
 
 export type MessageTableRow = {
   id: string;
@@ -66,7 +65,7 @@ export function MessageTable({
               {formatDateTime(row.timestamp)}
             </TableCell>
             <TableCell className="text-right">
-              <ChevronRight className="inline size-4 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
+              <RowChevron />
             </TableCell>
           </TableRow>
         ))}

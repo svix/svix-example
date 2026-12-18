@@ -22,7 +22,7 @@ import { z } from "zod";
 import { portalPaths } from "./paths";
 import { generateSvixPlayRequestUrl } from "./play";
 import { SvixPlayHelper } from "./svix-play";
-import { ErrorAlert, TableSkeleton, getErrorMessage } from "./ui";
+import { ErrorAlert, TableSkeleton, eventTypeDescription, getErrorMessage } from "./ui";
 
 const endpointFormSchema = z.object({
   url: z.url({
@@ -98,7 +98,6 @@ export function EndpointForm({
               </FormControl>
               <FormMessage />
               <SvixPlayHelper
-                url={field.value}
                 onUsePlay={() =>
                   form.setValue("url", generateSvixPlayRequestUrl(), {
                     shouldDirty: true,
@@ -186,15 +185,8 @@ function EventTypePicker({
             eventType.description.toLowerCase().includes(needle)
         )
       : eventTypes;
-    return [...filtered].sort((a, b) => {
-      const aChecked = selected.includes(a.name);
-      const bChecked = selected.includes(b.name);
-      if (aChecked === bChecked) {
-        return 0;
-      }
-      return aChecked ? -1 : 1;
-    });
-  }, [eventTypes, query, selected]);
+    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+  }, [eventTypes, query]);
 
   return (
     <FormItem>
@@ -224,6 +216,10 @@ function EventTypePicker({
           <div className="relative max-h-64 overflow-y-auto p-1">
             {visible.map((eventType) => {
               const checked = selected.includes(eventType.name);
+              const description = eventTypeDescription(
+                eventType.name,
+                eventType.description
+              );
               return (
                 <FormItem key={eventType.name} className="rounded-md hover:bg-muted/60">
                   <FormLabel className="flex w-full cursor-pointer items-start gap-3 px-2.5 py-2 font-normal">
@@ -244,10 +240,9 @@ function EventTypePicker({
                       <span className="block font-mono text-[13px]">
                         {eventType.name}
                       </span>
-                      {eventType.description &&
-                      eventType.description !== eventType.name ? (
+                      {description ? (
                         <span className="line-clamp-2 block text-xs font-normal text-muted-foreground">
-                          {eventType.description}
+                          {description}
                         </span>
                       ) : null}
                     </span>

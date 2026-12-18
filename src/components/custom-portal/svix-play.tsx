@@ -2,39 +2,15 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, Play } from "lucide-react";
 import { getSvixPlayViewUrl, isSvixPlayUrl } from "./play";
+import { inlineLinkClass } from "./ui";
 
-export function SvixPlayHelper({
-  onUsePlay,
-  url,
-}: {
-  onUsePlay: () => void;
-  url?: string;
-}) {
-  const viewUrl = url && isSvixPlayUrl(url) ? getSvixPlayViewUrl(url) : null;
-
+export function SvixPlayHelper({ onUsePlay }: { onUsePlay: () => void }) {
   return (
     <p className="text-sm text-muted-foreground">
-      <button
-        type="button"
-        className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
-        onClick={onUsePlay}
-      >
+      <button type="button" className={inlineLinkClass} onClick={onUsePlay}>
         Use Svix Play
       </button>{" "}
       for a test URL that records incoming webhooks.
-      {viewUrl ? (
-        <>
-          {" "}
-          <a
-            href={viewUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
-          >
-            Open inbox
-          </a>
-        </>
-      ) : null}
       <Tooltip>
         <TooltipTrigger asChild>
           <button

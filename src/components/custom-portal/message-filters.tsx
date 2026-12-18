@@ -5,8 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageStatus } from "svix";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
+import { MessageStatus, type EventTypeOut } from "svix";
 import { firstQueryValue } from "./paths";
 
 const STATUS_OPTIONS = [
@@ -16,54 +24,43 @@ const STATUS_OPTIONS = [
   { value: "canceled", label: "Canceled", status: MessageStatus.Canceled },
 ] as const;
 
-const AFTER_CHOICES = [
-  { value: "earliest", label: "Earliest" },
-  { value: "last-month", label: "Last Month" },
-  { value: "last-week", label: "Last Week" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "5-hours-ago", label: "5 hours ago" },
-  { value: "custom", label: "Custom" },
-] as const;
-
-const BEFORE_CHOICES = [
-  { value: "now", label: "Now" },
-  { value: "5-hours-ago", label: "5 hours ago" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "last-week", label: "Last Week" },
-  { value: "last-month", label: "Last Month" },
-  { value: "custom", label: "Custom" },
+const RANGE_PRESETS = [
+  { value: "any", label: "Any time" },
+  { value: "24-hours", label: "Last 24 hours" },
+  { value: "7-days", label: "Last 7 days" },
+  { value: "30-days", label: "Last 30 days" },
 ] as const;
 
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
 function presetDate(value: string): Date | undefined {
   const date = new Date();
-  if (value === "now") {
-    return date;
+  switch (value) {
+    case "now":
+      return date;
+    case "5-hours-ago":
+      date.setHours(date.getHours() - 5);
+      return date;
+    case "yesterday":
+      date.setDate(date.getDate() - 1);
+      return date;
+    case "24-hours":
+      date.setHours(date.getHours() - 24);
+      return date;
+    case "last-week":
+    case "7-days":
+      date.setDate(date.getDate() - 7);
+      return date;
+    case "last-month":
+    case "30-days":
+      date.setMonth(date.getMonth() - 1);
+      return date;
+    default:
+      return undefined;
   }
-  if (value === "5-hours-ago") {
-    date.setHours(date.getHours() - 5);
-    return date;
-  }
-  if (value === "yesterday") {
-    date.setDate(date.getDate() - 1);
-    return date;
-  }
-  if (value === "last-week") {
-    date.setDate(date.getDate() - 7);
-    return date;
-  }
-  if (value === "last-month") {
-    date.setMonth(date.getMonth() - 1);
-    return date;
-  }
-  return undefined;
 }
 
-export function parseDateQuery(
-  value: string | undefined,
-  endOfDay = false
-): Date | undefined {
+function parseDateQuery(value: string | undefined, endOfDay = false): Date | undefined {
   if (!value || value === "earliest") {
     return undefined;
   }
@@ -95,22 +92,23 @@ export function parseDateQuery(
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
-export function parseStatusQuery(value: string | undefined): MessageStatus | undefined {
+function parseStatusQuery(value: string | undefined): MessageStatus | undefined {
   return STATUS_OPTIONS.find((item) => item.value === value)?.status;
 }
 
-function choiceFromParam(
-  value: string | undefined,
-  fallback: string,
-  choices: readonly { value: string }[]
-) {
-  if (!value) {
-    return fallback;
+function rangePreset(afterParam?: string, beforeParam?: string) {
+  const afterActive = Boolean(afterParam && afterParam !== "earliest");
+  const beforeActive = Boolean(beforeParam && beforeParam !== "now");
+  if (!afterActive && !beforeActive) {
+    return "any";
   }
-  if (value.startsWith("custom-") || /^\d{4}-\d{2}-\d{2}/.test(value)) {
-    return "custom";
+  if (
+    !beforeActive &&
+    (afterParam === "24-hours" || afterParam === "7-days" || afterParam === "30-days")
+  ) {
+    return afterParam;
   }
-  return choices.some((choice) => choice.value === value) ? value : "custom";
+  return "custom";
 }
 
 function localDay(date: Date) {
@@ -125,17 +123,19 @@ function localTime(date: Date) {
   ).padStart(2, "0")}`;
 }
 
-function customParts(value: string | undefined) {
-  if (!value) {
-    return { day: "", time: "" };
-  }
-  const date = value.startsWith("custom-")
-    ? new Date(value.slice("custom-".length))
-    : parseDateQuery(value);
+function dateParts(date: Date | undefined) {
   if (!date || Number.isNaN(date.getTime())) {
     return { day: "", time: "" };
   }
   return { day: localDay(date), time: localTime(date) };
+}
+
+function customValue(day: string, time: string) {
+  if (!day) {
+    return undefined;
+  }
+  const date = new Date(`${day}T${time || "00:00"}`);
+  return Number.isNaN(date.getTime()) ? undefined : `custom-${date.toISOString()}`;
 }
 
 export function useMessageFilters() {
@@ -151,67 +151,69 @@ export function useMessageFilters() {
   const after = useMemo(() => parseDateQuery(afterParam), [afterParam]);
   const before = useMemo(() => parseDateQuery(beforeParam, true), [beforeParam]);
   const status = useMemo(() => parseStatusQuery(statusParam), [statusParam]);
+  const eventTypes = useMemo((): EventTypeOut[] | undefined => {
+    if (selectedEventTypes.length === 0) {
+      return undefined;
+    }
+    // The list APIs only read the event type name.
+    return selectedEventTypes.map((name) => ({ name } as EventTypeOut));
+  }, [selectedEventTypes]);
   const afterActive = Boolean(afterParam && afterParam !== "earliest");
   const beforeActive = Boolean(beforeParam && beforeParam !== "now");
 
-  function setFilter(key: string, value: string | undefined) {
+  function setFilters(updates: Record<string, string | undefined>) {
     const query = { ...router.query };
-    if (!value || value === "all") {
-      delete query[key];
-    } else {
-      query[key] = value;
+    for (const [key, value] of Object.entries(updates)) {
+      if (!value || value === "all") {
+        delete query[key];
+      } else {
+        query[key] = value;
+      }
     }
     router.replace({ pathname: router.pathname, query }, undefined, {
       shallow: true,
     });
   }
 
-  function clearFilters() {
-    const query = { ...router.query };
-    delete query.eventTypes;
-    delete query.after;
-    delete query.before;
-    delete query.status;
-    router.replace({ pathname: router.pathname, query }, undefined, {
-      shallow: true,
-    });
+  function setFilter(key: string, value: string | undefined) {
+    setFilters({ [key]: value });
   }
 
   return {
     selectedEventTypes,
+    eventTypes,
     afterParam,
     beforeParam,
     statusParam,
     after,
     before,
     status,
-    filterCount:
-      selectedEventTypes.length + (afterActive ? 1 : 0) + (beforeActive ? 1 : 0),
+    filterCount: selectedEventTypes.length + (afterActive || beforeActive ? 1 : 0),
     hasFilters: Boolean(
       selectedEventTypes.length || afterActive || beforeActive || statusParam
     ),
     setFilter,
-    clearFilters,
+    setFilters,
   };
 }
 
 export function MessageFilters({
   eventTypeNames,
+  filters,
   showStatus = false,
 }: {
   eventTypeNames: string[];
+  filters: ReturnType<typeof useMessageFilters>;
   showStatus?: boolean;
 }) {
-  const filters = useMessageFilters();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
     function onPointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) {
         setOpen(false);
       }
     }
@@ -220,8 +222,10 @@ export function MessageFilters({
         setOpen(false);
       }
     }
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    if (open) {
+      document.addEventListener("mousedown", onPointerDown);
+      document.addEventListener("keydown", onKeyDown);
+    }
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
@@ -273,8 +277,10 @@ export function MessageFilters({
             </span>
           ) : null}
         </Button>
-        {open ? (
+        {open && rootRef.current ? (
           <FilterPanel
+            anchor={rootRef.current}
+            panelRef={panelRef}
             eventTypeNames={eventTypeNames}
             selectedEventTypes={filters.selectedEventTypes}
             afterParam={filters.afterParam}
@@ -287,7 +293,7 @@ export function MessageFilters({
                 names.length > 0 ? names.join(",") : undefined
               )
             }
-            onDateChange={filters.setFilter}
+            onRangeChange={filters.setFilters}
           />
         ) : null}
       </div>
@@ -296,6 +302,8 @@ export function MessageFilters({
 }
 
 function FilterPanel({
+  anchor,
+  panelRef,
   eventTypeNames,
   selectedEventTypes,
   afterParam,
@@ -303,8 +311,10 @@ function FilterPanel({
   after,
   before,
   onEventTypesChange,
-  onDateChange,
+  onRangeChange,
 }: {
+  anchor: HTMLElement;
+  panelRef: RefObject<HTMLDivElement>;
   eventTypeNames: string[];
   selectedEventTypes: string[];
   afterParam?: string;
@@ -312,18 +322,63 @@ function FilterPanel({
   after?: Date;
   before?: Date;
   onEventTypesChange: (names: string[]) => void;
-  onDateChange: (key: string, value: string | undefined) => void;
+  onRangeChange: (range: { after?: string; before?: string }) => void;
 }) {
+  const [box, setBox] = useState<{ top: number; left: number; maxHeight: number }>();
   const upperBound = before ?? new Date();
   const wideRange = !after || upperBound.getTime() - after.getTime() > NINETY_DAYS_MS;
+  const rangeNote = wideRange
+    ? "Results will only be shown within a 90 day window."
+    : undefined;
 
-  return (
-    <div className="absolute top-full right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+  useLayoutEffect(() => {
+    function place() {
+      const rect = anchor.getBoundingClientRect();
+      const gap = 8;
+      const width = Math.min(352, window.innerWidth - gap * 2);
+      const left = Math.min(
+        Math.max(gap, rect.right - width),
+        window.innerWidth - width - gap
+      );
+      let top = rect.bottom + gap;
+      let maxHeight = window.innerHeight - top - gap;
+      if (maxHeight < 220) {
+        maxHeight = Math.min(420, window.innerHeight - gap * 2);
+        top = Math.max(gap, window.innerHeight - gap - maxHeight);
+      }
+      setBox((current) =>
+        current &&
+        current.top === top &&
+        current.left === left &&
+        current.maxHeight === maxHeight
+          ? current
+          : { top, left, maxHeight }
+      );
+    }
+
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [anchor]);
+
+  if (!box) {
+    return null;
+  }
+
+  return createPortal(
+    <div
+      ref={panelRef}
+      style={{ top: box.top, left: box.left, maxHeight: box.maxHeight }}
+      className="fixed z-50 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col overflow-y-auto rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg"
+    >
       <Tabs defaultValue="eventType">
         <TabsList className="w-full">
           <FilterTab value="eventType">Event types</FilterTab>
-          <FilterTab value="after">After</FilterTab>
-          <FilterTab value="before">Before</FilterTab>
+          <FilterTab value="range">Dates</FilterTab>
         </TabsList>
         <TabsContent value="eventType" className="mt-3">
           <EventTypeFilter
@@ -332,34 +387,19 @@ function FilterPanel({
             onChange={onEventTypesChange}
           />
         </TabsContent>
-        <TabsContent value="after" className="mt-3">
-          <DateChoices
-            choices={AFTER_CHOICES}
-            value={afterParam}
-            fallback="earliest"
-            onChange={(value) =>
-              onDateChange("after", value === "earliest" ? undefined : value)
-            }
-            helper={
-              wideRange ? "Results will only be shown within a 90 day window." : undefined
-            }
-          />
-        </TabsContent>
-        <TabsContent value="before" className="mt-3">
-          <DateChoices
-            choices={BEFORE_CHOICES}
-            value={beforeParam}
-            fallback="now"
-            onChange={(value) =>
-              onDateChange("before", value === "now" ? undefined : value)
-            }
-            helper={
-              wideRange ? "Results will only be shown within a 90 day window." : undefined
-            }
+        <TabsContent value="range" className="mt-3">
+          <DateRangeFilter
+            afterParam={afterParam}
+            beforeParam={beforeParam}
+            after={after}
+            before={before}
+            onChange={onRangeChange}
+            helper={rangeNote}
           />
         </TabsContent>
       </Tabs>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -399,11 +439,10 @@ function EventTypeFilter({
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
-          autoFocus
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search events…"
-          className="h-8 pl-8 text-sm"
+          className="h-8 pl-8 text-sm focus-visible:border-foreground focus-visible:ring-0"
         />
       </div>
       <div className="relative max-h-64 overflow-y-auto rounded-lg border p-1">
@@ -454,32 +493,55 @@ function EventTypeFilter({
   );
 }
 
-function DateChoices({
-  choices,
-  value,
-  fallback,
+function DateRangeFilter({
+  afterParam,
+  beforeParam,
+  after,
+  before,
   onChange,
   helper,
 }: {
-  choices: readonly { value: string; label: string }[];
-  value?: string;
-  fallback: string;
-  onChange: (value: string) => void;
+  afterParam?: string;
+  beforeParam?: string;
+  after?: Date;
+  before?: Date;
+  onChange: (range: { after?: string; before?: string }) => void;
   helper?: string;
 }) {
-  const [selection, setSelection] = useState(() =>
-    choiceFromParam(value, fallback, choices)
-  );
+  const preset = rangePreset(afterParam, beforeParam);
+  const [from, setFrom] = useState(() => dateParts(after));
+  const [to, setTo] = useState(() => dateParts(before));
+  const rangeActive = preset !== "any";
 
   useEffect(() => {
-    setSelection(choiceFromParam(value, fallback, choices));
-  }, [value, fallback, choices]);
+    setFrom(dateParts(after));
+    setTo(dateParts(before));
+  }, [after, before]);
+
+  function applyCustom() {
+    const nextAfter = customValue(from.day, from.time);
+    const nextBefore = customValue(to.day, to.time);
+    if (from.day && !nextAfter) {
+      return;
+    }
+    if (to.day && !nextBefore) {
+      return;
+    }
+    if (nextAfter && nextBefore) {
+      const start = new Date(nextAfter.slice("custom-".length));
+      const end = new Date(nextBefore.slice("custom-".length));
+      if (start.getTime() > end.getTime()) {
+        return;
+      }
+    }
+    onChange({ after: nextAfter, before: nextBefore });
+  }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
-        {choices.map((choice) => {
-          const active = selection === choice.value;
+        {RANGE_PRESETS.map((choice) => {
+          const active = preset === choice.value;
           return (
             <button
               key={choice.value}
@@ -491,79 +553,74 @@ function DateChoices({
                   ? "border-foreground bg-foreground text-background"
                   : "bg-background text-foreground hover:bg-muted"
               )}
-              onClick={() => {
-                setSelection(choice.value);
-                if (choice.value !== "custom") {
-                  onChange(choice.value);
-                }
-              }}
+              onClick={() =>
+                onChange(
+                  choice.value === "any"
+                    ? { after: undefined, before: undefined }
+                    : { after: choice.value, before: undefined }
+                )
+              }
             >
               {choice.label}
             </button>
           );
         })}
       </div>
-      {selection === "custom" ? (
-        <CustomDateFields value={value} onApply={(next) => onChange(`custom-${next}`)} />
-      ) : null}
+      <div className="space-y-2">
+        <DateRangeFields label="From" value={from} onChange={setFrom} onSubmit={applyCustom} />
+        <DateRangeFields label="To" value={to} onChange={setTo} onSubmit={applyCustom} />
+      </div>
+      <div className="flex items-center gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={applyCustom}>
+          Apply
+        </Button>
+        {rangeActive ? (
+          <button
+            type="button"
+            className="text-xs text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+            onClick={() => onChange({ after: undefined, before: undefined })}
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
       {helper ? <p className="text-xs text-muted-foreground">{helper}</p> : null}
     </div>
   );
 }
 
-function CustomDateFields({
+function DateRangeFields({
+  label,
   value,
-  onApply,
+  onChange,
+  onSubmit,
 }: {
-  value?: string;
-  onApply: (iso: string) => void;
+  label: string;
+  value: { day: string; time: string };
+  onChange: (value: { day: string; time: string }) => void;
+  onSubmit: () => void;
 }) {
-  const initial = useMemo(() => customParts(value), [value]);
-  const [day, setDay] = useState(initial.day);
-  const [time, setTime] = useState(initial.time);
-
-  useEffect(() => {
-    setDay(initial.day);
-    setTime(initial.time);
-  }, [initial.day, initial.time]);
-
-  function apply() {
-    if (!day) {
-      return;
-    }
-    const date = new Date(`${day}T${time || "00:00"}`);
-    if (Number.isNaN(date.getTime())) {
-      return;
-    }
-    onApply(date.toISOString());
-  }
-
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-        <Input
-          type="date"
-          className="h-8"
-          value={day}
-          onChange={(event) => setDay(event.target.value)}
-        />
-        <Input
-          type="time"
-          className="h-8"
-          value={time}
-          placeholder="00:00"
-          onChange={(event) => setTime(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              apply();
-            }
-          }}
-        />
-      </div>
-      <Button type="button" variant="outline" size="sm" onClick={apply}>
-        Apply
-      </Button>
-    </div>
+    <label className="grid grid-cols-[2.5rem_1.4fr_1fr] items-center gap-2 text-xs text-muted-foreground">
+      {label}
+      <Input
+        type="date"
+        className="h-8 text-foreground"
+        value={value.day}
+        onChange={(event) => onChange({ ...value, day: event.target.value })}
+      />
+      <Input
+        type="time"
+        className="h-8 text-foreground"
+        value={value.time}
+        onChange={(event) => onChange({ ...value, time: event.target.value })}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            onSubmit();
+          }
+        }}
+      />
+    </label>
   );
 }

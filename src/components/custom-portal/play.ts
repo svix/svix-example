@@ -21,6 +21,9 @@ export function isSvixPlayUrl(url: string): boolean {
 }
 
 export function getSvixPlayViewUrl(url: string): string | null {
-  const match = url.match(new RegExp(`${PLAY_URL_IN}([a-zA-Z0-9_]+)`));
-  return match ? `${PLAY_URL}/view/${match[1]}/` : null;
+  if (!url.startsWith(PLAY_URL_IN)) {
+    return null;
+  }
+  const token = /^[a-zA-Z0-9_]+/.exec(url.slice(PLAY_URL_IN.length))?.[0];
+  return token ? `${PLAY_URL}/view/${token}/` : null;
 }
