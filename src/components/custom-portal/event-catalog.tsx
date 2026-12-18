@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { BookOpen, ChevronDown, Search, X } from "lucide-react";
 import { useRouter } from "next/router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { EventTypeOut } from "svix";
 import { useEventTypes } from "svix-react";
 import { firstQueryValue } from "./paths";
@@ -27,18 +27,16 @@ export function EventCatalog() {
   });
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const data = eventTypes.data ?? [];
-    const filtered = needle
-      ? data.filter(
-          (eventType) =>
-            eventType.name.toLowerCase().includes(needle) ||
-            eventType.description.toLowerCase().includes(needle)
-        )
-      : data;
-    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-  }, [eventTypes.data, query]);
+  const needle = query.trim().toLowerCase();
+  const data = eventTypes.data ?? [];
+  const filtered = needle
+    ? data.filter(
+        (eventType) =>
+          eventType.name.toLowerCase().includes(needle) ||
+          eventType.description.toLowerCase().includes(needle)
+      )
+    : data;
+  const visible = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
 
   function setQuery(value: string) {
     const nextQuery = { ...router.query };

@@ -84,7 +84,7 @@ export function EndpointsList() {
                       {endpoint.url}
                     </Link>
                     <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                      {endpoint.description?.trim() || "No description"}
+                      {endpoint.description.trim() || "No description"}
                     </p>
                   </TableCell>
                   <TableCell>

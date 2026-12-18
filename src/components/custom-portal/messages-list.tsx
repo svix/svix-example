@@ -1,6 +1,6 @@
 import { ScrollText } from "lucide-react";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageStatus } from "svix";
 import { useEventTypes, useMessages, useSvix } from "svix-react";
 import { MessageFilters, useMessageFilters } from "./message-filters";
@@ -76,16 +76,13 @@ export function MessagesList() {
     };
   }, [appId, messageKey, messages.data, svix]);
 
-  const visibleMessages = useMemo(() => {
-    const data = messages.data ?? [];
-    if (filters.status === undefined) {
-      return data;
-    }
-    if (statusError) {
-      return [];
-    }
-    return data.filter((message) => statusByMessage[message.id] === filters.status);
-  }, [filters.status, messages.data, statusByMessage, statusError]);
+  const messageRows = messages.data ?? [];
+  const visibleMessages =
+    filters.status === undefined
+      ? messageRows
+      : statusError
+        ? []
+        : messageRows.filter((message) => statusByMessage[message.id] === filters.status);
 
   const waitingForStatus =
     Boolean(messages.data) && statusLoading && loadedStatusKey !== messageKey;

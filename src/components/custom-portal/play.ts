@@ -16,10 +16,6 @@ export function generateSvixPlayRequestUrl(): string {
   return `${PLAY_URL_IN}${generateToken(27)}/`;
 }
 
-export function isSvixPlayUrl(url: string): boolean {
-  return url.startsWith(PLAY_URL_IN);
-}
-
 export function getSvixPlayViewUrl(url: string): string | null {
   if (!url.startsWith(PLAY_URL_IN)) {
     return null;

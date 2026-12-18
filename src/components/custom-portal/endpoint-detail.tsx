@@ -43,7 +43,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { EndpointAttemptStats, EventTypeOut } from "svix";
@@ -375,7 +375,7 @@ function EndpointDetails({
   eventTypes,
 }: {
   url: string;
-  description?: string;
+  description: string;
   eventTypes?: string[] | null;
 }) {
   return (
@@ -384,7 +384,7 @@ function EndpointDetails({
         <span className="font-mono text-xs break-all">{url}</span>
       </DetailItem>
       <DetailItem label="Description">
-        {description?.trim() ? (
+        {description.trim() ? (
           <span className="whitespace-pre-wrap">{description}</span>
         ) : (
           <span className="text-muted-foreground">No description</span>
@@ -662,7 +662,7 @@ function SendExampleCard({
   }, [selectedEventTypeName, svix]);
 
   const schema = selectedEventType?.schemas?.["1"];
-  const examples = useMemo(() => getSchemaExamples(schema), [schema]);
+  const examples = getSchemaExamples(schema);
   const hasExample = examples.length > 0;
   const description = selectedEventType
     ? eventTypeDescription(selectedEventType.name, selectedEventType.description)

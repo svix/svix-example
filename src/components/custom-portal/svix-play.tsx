@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, Play } from "lucide-react";
-import { getSvixPlayViewUrl, isSvixPlayUrl } from "./play";
+import { getSvixPlayViewUrl } from "./play";
 import { inlineLinkClass } from "./ui";
 
 export function SvixPlayHelper({ onUsePlay }: { onUsePlay: () => void }) {
@@ -30,7 +30,7 @@ export function SvixPlayHelper({ onUsePlay }: { onUsePlay: () => void }) {
 }
 
 export function SvixPlayViewLink({ url }: { url: string }) {
-  const viewUrl = isSvixPlayUrl(url) ? getSvixPlayViewUrl(url) : null;
+  const viewUrl = getSvixPlayViewUrl(url);
   if (!viewUrl) {
     return null;
   }

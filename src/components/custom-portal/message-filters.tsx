@@ -150,7 +150,7 @@ export function useMessageFilters() {
   const statusParam = firstQueryValue(router.query.status);
   const after = useMemo(() => parseDateQuery(afterParam), [afterParam]);
   const before = useMemo(() => parseDateQuery(beforeParam, true), [beforeParam]);
-  const status = useMemo(() => parseStatusQuery(statusParam), [statusParam]);
+  const status = parseStatusQuery(statusParam);
   const eventTypes = useMemo((): EventTypeOut[] | undefined => {
     if (selectedEventTypes.length === 0) {
       return undefined;
@@ -389,6 +389,7 @@ function FilterPanel({
         </TabsContent>
         <TabsContent value="range" className="mt-3">
           <DateRangeFilter
+            key={`${afterParam ?? ""}:${beforeParam ?? ""}`}
             afterParam={afterParam}
             beforeParam={beforeParam}
             after={after}
@@ -421,10 +422,10 @@ function EventTypeFilter({
   onChange: (names: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return needle ? names.filter((name) => name.toLowerCase().includes(needle)) : names;
-  }, [names, query]);
+  const needle = query.trim().toLowerCase();
+  const visible = needle
+    ? names.filter((name) => name.toLowerCase().includes(needle))
+    : names;
 
   function toggle(name: string) {
     onChange(
@@ -446,28 +447,28 @@ function EventTypeFilter({
         />
       </div>
       <div className="relative max-h-64 overflow-y-auto rounded-lg border p-1">
-        {names.length === 0 ? (
+        {names.length === 0 && (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             No events available.
           </p>
-        ) : visible.length === 0 ? (
+        )}
+        {names.length > 0 && visible.length === 0 && (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             No matches.
           </p>
-        ) : (
-          visible.map((name) => (
-            <label
-              key={name}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-            >
-              <Checkbox
-                checked={selected.includes(name)}
-                onCheckedChange={() => toggle(name)}
-              />
-              <span className="min-w-0 truncate font-mono text-xs">{name}</span>
-            </label>
-          ))
         )}
+        {visible.map((name) => (
+          <label
+            key={name}
+            className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+          >
+            <Checkbox
+              checked={selected.includes(name)}
+              onCheckedChange={() => toggle(name)}
+            />
+            <span className="min-w-0 truncate font-mono text-xs">{name}</span>
+          </label>
+        ))}
       </div>
       <p className="px-0.5 text-xs">
         {selected.length === 0 ? (
@@ -512,11 +513,6 @@ function DateRangeFilter({
   const [from, setFrom] = useState(() => dateParts(after));
   const [to, setTo] = useState(() => dateParts(before));
   const rangeActive = preset !== "any";
-
-  useEffect(() => {
-    setFrom(dateParts(after));
-    setTo(dateParts(before));
-  }, [after, before]);
 
   function applyCustom() {
     const nextAfter = customValue(from.day, from.time);
@@ -567,7 +563,12 @@ function DateRangeFilter({
         })}
       </div>
       <div className="space-y-2">
-        <DateRangeFields label="From" value={from} onChange={setFrom} onSubmit={applyCustom} />
+        <DateRangeFields
+          label="From"
+          value={from}
+          onChange={setFrom}
+          onSubmit={applyCustom}
+        />
         <DateRangeFields label="To" value={to} onChange={setTo} onSubmit={applyCustom} />
       </div>
       <div className="flex items-center gap-2">

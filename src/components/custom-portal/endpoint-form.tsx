@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
 import { useRouter } from "next/router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useEventTypes, useSvix } from "svix-react";
@@ -176,17 +176,15 @@ function EventTypePicker({
   selected: string[];
   onChange: (value: string[]) => void;
 }) {
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const filtered = needle
-      ? eventTypes.filter(
-          (eventType) =>
-            eventType.name.toLowerCase().includes(needle) ||
-            eventType.description.toLowerCase().includes(needle)
-        )
-      : eventTypes;
-    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-  }, [eventTypes, query]);
+  const needle = query.trim().toLowerCase();
+  const filtered = needle
+    ? eventTypes.filter(
+        (eventType) =>
+          eventType.name.toLowerCase().includes(needle) ||
+          eventType.description.toLowerCase().includes(needle)
+      )
+    : eventTypes;
+  const visible = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <FormItem>
