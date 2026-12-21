@@ -24,11 +24,13 @@ export function MessageTable({
   rows: MessageTableRow[];
   onOpen: (href: string) => void;
 }) {
+  const showStatus = rows.some((row) => row.status !== undefined);
+
   return (
     <DataTable>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-32">Status</TableHead>
+          {showStatus ? <TableHead className="w-32">Status</TableHead> : null}
           <TableHead>Event type</TableHead>
           <TableHead className="hidden md:table-cell">Message ID</TableHead>
           <TableHead className="text-right">Timestamp</TableHead>
@@ -42,13 +44,15 @@ export function MessageTable({
             className="group cursor-pointer"
             onClick={() => onOpen(row.href)}
           >
-            <TableCell>
-              {row.status !== undefined ? (
-                <StatusBadge status={row.status} />
-              ) : (
-                <span className="text-muted-foreground">—</span>
-              )}
-            </TableCell>
+            {showStatus ? (
+              <TableCell>
+                {row.status !== undefined ? (
+                  <StatusBadge status={row.status} />
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </TableCell>
+            ) : null}
             <TableCell>
               <Link
                 href={row.href}

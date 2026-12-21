@@ -188,9 +188,11 @@ export function useMessageFilters() {
 export function MessageFilters({
   eventTypeNames,
   filters,
+  statusFilter = true,
 }: {
   eventTypeNames: string[];
   filters: ReturnType<typeof useMessageFilters>;
+  statusFilter?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -220,31 +222,33 @@ export function MessageFilters({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <div
-        role="group"
-        aria-label="Status"
-        className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
-      >
-        {STATUS_OPTIONS.map((option) => {
-          const active = (filters.statusParam ?? "all") === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              className={cn(
-                "h-full rounded-md px-2.5 text-xs font-medium transition-colors",
-                active
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-              onClick={() => filters.setFilter("status", option.value)}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      {statusFilter ? (
+        <div
+          role="group"
+          aria-label="Status"
+          className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
+        >
+          {STATUS_OPTIONS.map((option) => {
+            const active = (filters.statusParam ?? "all") === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                className={cn(
+                  "h-full rounded-md px-2.5 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={() => filters.setFilter("status", option.value)}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <div ref={rootRef} className="relative">
         <Button
           type="button"
