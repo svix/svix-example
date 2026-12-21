@@ -92,11 +92,11 @@ export function ExampleIntro({ mode }: { mode: "simple" | "full" }) {
         </AlertDescription>
       </Alert>
       <div className="inline-flex h-12 items-center rounded-lg bg-muted p-1 text-muted-foreground">
-        <ModeTab href={SIMPLE_EXAMPLE_PATH} active={mode === "simple"}>
-          Simple
-        </ModeTab>
         <ModeTab href={portalPaths.endpoints} active={mode === "full"}>
           Full-featured
+        </ModeTab>
+        <ModeTab href={SIMPLE_EXAMPLE_PATH} active={mode === "simple"}>
+          Simple
         </ModeTab>
       </div>
     </div>
