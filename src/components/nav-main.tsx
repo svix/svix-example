@@ -5,7 +5,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Webhook, Code, PanelsTopLeft } from "lucide-react";
+import { SIMPLE_EXAMPLE_PATH, PORTAL_BASE } from "@/components/custom-portal/paths";
+import { Webhook, Code } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -46,17 +47,11 @@ export function NavMain({
             title="Webhooks"
           />
           <HighlightedSidebarMenuButton
-            href="/dashboard/advanced/svix-react-example"
+            href={SIMPLE_EXAMPLE_PATH}
             currentPath={currentPath}
             icon={<Code />}
             title="Webhooks (custom)"
-          />
-          <HighlightedSidebarMenuButton
-            href="/dashboard/advanced/custom-portal"
-            currentPath={currentPath}
-            icon={<PanelsTopLeft />}
-            title="Custom portal"
-            matchPrefix
+            matchPrefixes={[SIMPLE_EXAMPLE_PATH, PORTAL_BASE]}
           />
         </SidebarMenu>
       </SidebarGroupContent>
@@ -69,16 +64,18 @@ function HighlightedSidebarMenuButton({
   currentPath,
   icon,
   title,
-  matchPrefix = false,
+  matchPrefixes,
 }: {
   href: string;
   currentPath?: string;
   icon: React.ReactNode;
   title: string;
-  matchPrefix?: boolean;
+  matchPrefixes?: string[];
 }) {
-  const isActive = matchPrefix
-    ? Boolean(currentPath?.startsWith(href))
+  const isActive = matchPrefixes
+    ? matchPrefixes.some(
+        (path) => currentPath === path || currentPath?.startsWith(`${path}/`)
+      )
     : currentPath === href;
 
   return (

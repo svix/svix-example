@@ -1,3 +1,4 @@
+export const SIMPLE_EXAMPLE_PATH = "/dashboard/advanced/svix-react-example";
 export const PORTAL_BASE = "/dashboard/advanced/custom-portal";
 
 export const portalPaths = {

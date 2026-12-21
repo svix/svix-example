@@ -8,15 +8,16 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, History, Webhook } from "lucide-react";
+import { BookOpen, History, Info, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Fragment, type ReactNode } from "react";
 import { SvixProvider } from "svix-react";
-import { portalPaths } from "./paths";
+import { portalPaths, SIMPLE_EXAMPLE_PATH } from "./paths";
 import { ErrorAlert } from "./ui";
 
 const NAV_ITEMS = [
@@ -44,7 +45,8 @@ export function CustomPortalLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader title="Custom Webhooks Portal" />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 pt-4 pb-12">
+      <div className="flex w-full flex-1 flex-col gap-6 px-4 pt-4 pb-12 lg:px-6">
+        <ExampleIntro mode="full" />
         <PortalNav currentPath={router.pathname} />
         {error ? <ErrorAlert error={error} title="Could not load the portal" /> : null}
         {!token && !error ? (
@@ -60,6 +62,67 @@ export function CustomPortalLayout({ children }: { children: ReactNode }) {
         ) : null}
       </div>
     </div>
+  );
+}
+
+export function ExampleIntro({ mode }: { mode: "simple" | "full" }) {
+  return (
+    <div className="space-y-4">
+      <Alert variant="info">
+        <Info className="h-4 w-4" />
+        <AlertTitle>About this example</AlertTitle>
+        <AlertDescription>
+          This page shows an example custom webhooks portal created with the{" "}
+          <a
+            href="https://www.npmjs.com/package/svix-react"
+            className="font-medium underline underline-offset-4"
+          >
+            Svix React.js library
+          </a>
+          .<br />
+          This gives you the ability to build custom workflows and designs not possible
+          with the commonly used{" "}
+          <a
+            href="https://docs.svix.com/app-portal"
+            className="font-medium underline underline-offset-4"
+          >
+            embeddable application portal
+          </a>
+          .
+        </AlertDescription>
+      </Alert>
+      <div className="inline-flex h-12 items-center rounded-lg bg-muted p-1 text-muted-foreground">
+        <ModeTab href={SIMPLE_EXAMPLE_PATH} active={mode === "simple"}>
+          Simple
+        </ModeTab>
+        <ModeTab href={portalPaths.endpoints} active={mode === "full"}>
+          Full-featured
+        </ModeTab>
+      </div>
+    </div>
+  );
+}
+
+function ModeTab({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-full items-center rounded-md px-6 text-base font-medium",
+        active ? "bg-background text-foreground shadow-sm" : "hover:text-foreground"
+      )}
+    >
+      {children}
+    </Link>
   );
 }
 
