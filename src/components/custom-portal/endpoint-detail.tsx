@@ -136,6 +136,7 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
   const { appId } = useSvix();
   const filters = useMessageFilters();
   const eventTypes = useEventTypes({ limit: 250 });
+  const eventTypeNames = (eventTypes.data ?? []).map((eventType) => eventType.name);
   const attempts = useAttemptedMessages(endpointId, {
     limit: 20,
     status: filters.status,
@@ -161,7 +162,7 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
     return <ErrorAlert error={endpoint.error} title="Could not load endpoint" />;
   }
 
-  if (endpoint.loading || !endpoint.data) {
+  if (!endpoint.data) {
     return (
       <div className="space-y-6">
         <div className="space-y-3">
@@ -279,6 +280,8 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
             <SendExampleCard
               endpointId={endpointId}
               subscribedEventTypes={endpoint.data.eventTypes}
+              eventTypeNames={eventTypeNames}
+              eventTypesError={eventTypes.error}
               onSent={() => {
                 attempts.reload();
                 void queryClient.invalidateQueries({
@@ -310,11 +313,7 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
                 });
               }}
             />
-            <MessageFilters
-              eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
-              filters={filters}
-              showStatus
-            />
+            <MessageFilters eventTypeNames={eventTypeNames} filters={filters} />
           </>
         }
       >
@@ -421,7 +420,6 @@ function AttemptStatsCard({ endpointId }: { endpointId: string }) {
       }),
   });
   const stats = statsQuery.data;
-  const loading = statsQuery.isFetching;
   const error = statsQuery.error;
 
   const items = ATTEMPT_STAT_ITEMS.map((item) => ({
@@ -434,13 +432,13 @@ function AttemptStatsCard({ endpointId }: { endpointId: string }) {
   return (
     <Panel title="Delivery" description="Attempts in the last 7 days">
       {error ? <ErrorAlert error={error} /> : null}
-      {loading ? (
+      {!stats && !error ? (
         <div className="space-y-3">
           <Skeleton className="h-1.5 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
       ) : null}
-      {!loading && !error ? (
+      {stats ? (
         <div className="space-y-4">
           <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
             {visible.map((item) => (
@@ -565,14 +563,17 @@ function SigningSecretCard({ endpointId }: { endpointId: string }) {
 function SendExampleCard({
   endpointId,
   subscribedEventTypes,
+  eventTypeNames,
+  eventTypesError,
   onSent,
 }: {
   endpointId: string;
   subscribedEventTypes?: string[] | null;
+  eventTypeNames: string[];
+  eventTypesError: unknown;
   onSent: () => void;
 }) {
   const { svix, appId } = useSvix();
-  const eventTypes = useEventTypes({ limit: 250, withContent: true });
   const form = useForm<z.infer<typeof sendExampleSchema>>({
     resolver: zodResolver(sendExampleSchema),
     defaultValues: { eventType: "" },
@@ -586,26 +587,19 @@ function SendExampleCard({
   const selectedEventType =
     selectedEventTypeName === "svix.ping" ? SVIX_PING_EVENT : eventTypeQuery.data;
   const schemaError = eventTypeQuery.error;
-  const schemaLoading = eventTypeQuery.isFetching;
+  const schemaLoading = Boolean(selectedEventTypeName) && !selectedEventType && !schemaError;
 
-  const allEventTypes = eventTypes.data ?? [];
   const subscribedNames = new Set(
-    subscribedEventTypes?.length
-      ? subscribedEventTypes
-      : allEventTypes.map((eventType) => eventType.name)
+    subscribedEventTypes?.length ? subscribedEventTypes : eventTypeNames
   );
   const eventGroups = [
     {
       label: "Subscribed",
-      eventTypes: allEventTypes.filter((eventType) =>
-        subscribedNames.has(eventType.name)
-      ),
+      eventTypes: eventTypeNames.filter((name) => subscribedNames.has(name)),
     },
     {
       label: "Other",
-      eventTypes: allEventTypes.filter(
-        (eventType) => !subscribedNames.has(eventType.name)
-      ),
+      eventTypes: eventTypeNames.filter((name) => !subscribedNames.has(name)),
     },
   ];
 
@@ -642,7 +636,7 @@ function SendExampleCard({
         </>
       }
     >
-      {eventTypes.error ? <ErrorAlert error={eventTypes.error} /> : null}
+      {eventTypesError ? <ErrorAlert error={eventTypesError} /> : null}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <FormField
@@ -658,16 +652,16 @@ function SendExampleCard({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {allEventTypes.length === 0 ? (
+                    {eventTypeNames.length === 0 ? (
                       <SelectItem value="svix.ping">svix.ping</SelectItem>
                     ) : null}
                     {eventGroups.map((group) =>
                       group.eventTypes.length > 0 ? (
                         <SelectGroup key={group.label}>
                           <SelectLabel>{group.label}</SelectLabel>
-                          {group.eventTypes.map((eventType) => (
-                            <SelectItem key={eventType.name} value={eventType.name}>
-                              {eventType.name}
+                          {group.eventTypes.map((name) => (
+                            <SelectItem key={name} value={name}>
+                              {name}
                             </SelectItem>
                           ))}
                         </SelectGroup>

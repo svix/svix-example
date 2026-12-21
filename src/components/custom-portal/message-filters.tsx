@@ -36,22 +36,12 @@ const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 function presetDate(value: string): Date | undefined {
   const date = new Date();
   switch (value) {
-    case "now":
-      return date;
-    case "5-hours-ago":
-      date.setHours(date.getHours() - 5);
-      return date;
-    case "yesterday":
-      date.setDate(date.getDate() - 1);
-      return date;
     case "24-hours":
       date.setHours(date.getHours() - 24);
       return date;
-    case "last-week":
     case "7-days":
       date.setDate(date.getDate() - 7);
       return date;
-    case "last-month":
     case "30-days":
       date.setMonth(date.getMonth() - 1);
       return date;
@@ -61,7 +51,7 @@ function presetDate(value: string): Date | undefined {
 }
 
 function parseDateQuery(value: string | undefined, endOfDay = false): Date | undefined {
-  if (!value || value === "earliest") {
+  if (!value) {
     return undefined;
   }
 
@@ -97,13 +87,11 @@ function parseStatusQuery(value: string | undefined): MessageStatus | undefined 
 }
 
 function rangePreset(afterParam?: string, beforeParam?: string) {
-  const afterActive = Boolean(afterParam && afterParam !== "earliest");
-  const beforeActive = Boolean(beforeParam && beforeParam !== "now");
-  if (!afterActive && !beforeActive) {
+  if (!afterParam && !beforeParam) {
     return "any";
   }
   if (
-    !beforeActive &&
+    !beforeParam &&
     (afterParam === "24-hours" || afterParam === "7-days" || afterParam === "30-days")
   ) {
     return afterParam;
@@ -158,8 +146,8 @@ export function useMessageFilters() {
     // The list APIs only read the event type name.
     return selectedEventTypes.map((name) => ({ name } as EventTypeOut));
   }, [selectedEventTypes]);
-  const afterActive = Boolean(afterParam && afterParam !== "earliest");
-  const beforeActive = Boolean(beforeParam && beforeParam !== "now");
+  const afterActive = Boolean(afterParam);
+  const beforeActive = Boolean(beforeParam);
 
   function setFilters(updates: Record<string, string | undefined>) {
     const query = { ...router.query };
@@ -200,11 +188,9 @@ export function useMessageFilters() {
 export function MessageFilters({
   eventTypeNames,
   filters,
-  showStatus = false,
 }: {
   eventTypeNames: string[];
   filters: ReturnType<typeof useMessageFilters>;
-  showStatus?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -234,33 +220,31 @@ export function MessageFilters({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {showStatus ? (
-        <div
-          role="group"
-          aria-label="Status"
-          className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
-        >
-          {STATUS_OPTIONS.map((option) => {
-            const active = (filters.statusParam ?? "all") === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                className={cn(
-                  "h-full rounded-md px-2.5 text-xs font-medium transition-colors",
-                  active
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-                onClick={() => filters.setFilter("status", option.value)}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      <div
+        role="group"
+        aria-label="Status"
+        className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
+      >
+        {STATUS_OPTIONS.map((option) => {
+          const active = (filters.statusParam ?? "all") === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              className={cn(
+                "h-full rounded-md px-2.5 text-xs font-medium transition-colors",
+                active
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => filters.setFilter("status", option.value)}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
       <div ref={rootRef} className="relative">
         <Button
           type="button"
@@ -377,8 +361,12 @@ function FilterPanel({
     >
       <Tabs defaultValue="eventType">
         <TabsList className="w-full">
-          <FilterTab value="eventType">Event types</FilterTab>
-          <FilterTab value="range">Dates</FilterTab>
+          <TabsTrigger value="eventType" className="text-xs">
+            Event types
+          </TabsTrigger>
+          <TabsTrigger value="range" className="text-xs">
+            Dates
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="eventType" className="mt-3">
           <EventTypeFilter
@@ -401,14 +389,6 @@ function FilterPanel({
       </Tabs>
     </div>,
     document.body
-  );
-}
-
-function FilterTab({ value, children }: { value: string; children: string }) {
-  return (
-    <TabsTrigger value={value} className="text-xs">
-      {children}
-    </TabsTrigger>
   );
 }
 

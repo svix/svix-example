@@ -25,6 +25,7 @@ export default function MyApp({ Component, pageProps }: AppPropsWithLayout) {
           queries: {
             refetchOnWindowFocus: false,
             retry: false,
+            staleTime: 30_000,
           },
         },
       })

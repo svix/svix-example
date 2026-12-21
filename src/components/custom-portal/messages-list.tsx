@@ -41,6 +41,7 @@ export function MessagesList() {
         );
         return aggregateDestinationStatus(destinations.data);
       },
+      staleTime: Infinity,
     })),
   });
   const statusByMessage: Record<string, MessageStatus> = {};
@@ -90,7 +91,6 @@ export function MessagesList() {
             <MessageFilters
               eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}
               filters={filters}
-              showStatus
             />
           </>
         }

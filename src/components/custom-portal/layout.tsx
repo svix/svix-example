@@ -27,7 +27,7 @@ const NAV_ITEMS = [
 ];
 
 // SvixProvider recreates its client (and every hook refetches) when this object changes identity.
-const SVIX_OPTIONS = { serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL };
+export const SVIX_OPTIONS = { serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL };
 
 export function CustomPortalLayout({ children }: { children: ReactNode }) {
   const username = getClientUser();

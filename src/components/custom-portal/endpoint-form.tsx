@@ -130,11 +130,11 @@ export function EndpointForm({
           render={({ field }) => (
             <EventTypePicker
               error={eventTypes.error}
-              loading={Boolean(eventTypes.loading && !eventTypes.data)}
+              loading={eventTypes.loading && !eventTypes.data}
               eventTypes={eventTypes.data ?? []}
               query={eventQuery}
               onQueryChange={setEventQuery}
-              selected={field.value ?? []}
+              selected={field.value}
               onChange={field.onChange}
             />
           )}

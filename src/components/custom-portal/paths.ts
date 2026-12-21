@@ -2,7 +2,6 @@ export const SIMPLE_EXAMPLE_PATH = "/dashboard/advanced/svix-react-example";
 export const PORTAL_BASE = "/dashboard/advanced/custom-portal";
 
 export const portalPaths = {
-  home: PORTAL_BASE,
   endpoints: `${PORTAL_BASE}/endpoints`,
   newEndpoint: `${PORTAL_BASE}/endpoints/new`,
   endpoint: (endpointId: string) => `${PORTAL_BASE}/endpoints/${endpointId}`,

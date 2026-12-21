@@ -1,5 +1,5 @@
 import { getClientUser, postWithAuth } from "@/auth";
-import { ExampleIntro } from "@/components/custom-portal/layout";
+import { ExampleIntro, SVIX_OPTIONS } from "@/components/custom-portal/layout";
 import { useQuery } from "@tanstack/react-query";
 import { SvixProvider, useMessages } from "svix-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -42,8 +42,8 @@ const EmptyState = () => {
 };
 
 const InboundMessages = () => {
-  const { data: messages, loading } = useMessages();
-  if (loading || !messages) {
+  const { data: messages } = useMessages();
+  if (!messages) {
     return <div>Loading messages...</div>;
   }
 
@@ -93,16 +93,14 @@ const Page: NextPageWithLayout = () => {
   });
   const token = tokenQuery.data;
 
-  let body = <div>Token not set</div>;
+  let body = <div>Loading...</div>;
   if (!username) {
     body = <div>App Id not configured</div>;
+  } else if (tokenQuery.error) {
+    body = <div>Could not load the portal</div>;
   } else if (token) {
     body = (
-      <SvixProvider
-        appId={username}
-        token={token}
-        options={{ serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL }}
-      >
+      <SvixProvider appId={username} token={token} options={SVIX_OPTIONS}>
         <InboundMessages />
       </SvixProvider>
     );
@@ -121,14 +119,12 @@ const Page: NextPageWithLayout = () => {
 
 Page.getLayout = (page: React.ReactNode) => {
   return (
-    <>
-      <DashboardLayout>
-        <Head>
-          <title>Custom Webhooks Portal | Anvil Technologies</title>
-        </Head>
-        {page}
-      </DashboardLayout>
-    </>
+    <DashboardLayout>
+      <Head>
+        <title>Custom Webhooks Portal | Anvil Technologies</title>
+      </Head>
+      {page}
+    </DashboardLayout>
   );
 };
 

@@ -38,10 +38,7 @@ export function EndpointsList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Endpoints"
-        action={addButton}
-      />
+      <PageHeader title="Endpoints" action={addButton} />
 
       {endpoints.error ? <ErrorAlert error={endpoints.error} /> : null}
 

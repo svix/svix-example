@@ -1,18 +1,16 @@
 import { portalPaths } from "@/components/custom-portal/paths";
 import { getCustomPortalLayout } from "@/components/custom-portal/page";
 import { NextPageWithLayout } from "@/pages/_app";
-import { useRouter } from "next/router";
-import { useEffect } from "react";
+import type { GetServerSideProps } from "next";
 
-const Page: NextPageWithLayout = () => {
-  const router = useRouter();
+export const getServerSideProps: GetServerSideProps = async () => ({
+  redirect: {
+    destination: portalPaths.endpoints,
+    permanent: false,
+  },
+});
 
-  useEffect(() => {
-    router.replace(portalPaths.endpoints);
-  }, [router]);
-
-  return null;
-};
+const Page: NextPageWithLayout = () => null;
 
 Page.getLayout = (page) => getCustomPortalLayout(page, "Custom Portal");
 
