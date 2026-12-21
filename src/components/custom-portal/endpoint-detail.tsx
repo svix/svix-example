@@ -27,6 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cn } from "@/lib/utils";
 import {
@@ -43,10 +44,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import type { EndpointAttemptStats, EventTypeOut } from "svix";
+import type { EventTypeOut } from "svix";
 import {
   useAttemptedMessages,
   useEndpoint,
@@ -131,7 +132,8 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [statsRefresh, setStatsRefresh] = useState(0);
+  const queryClient = useQueryClient();
+  const { appId } = useSvix();
   const filters = useMessageFilters();
   const eventTypes = useEventTypes({ limit: 250 });
   const attempts = useAttemptedMessages(endpointId, {
@@ -279,12 +281,14 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
               subscribedEventTypes={endpoint.data.eventTypes}
               onSent={() => {
                 attempts.reload();
-                setStatsRefresh((value) => value + 1);
+                void queryClient.invalidateQueries({
+                  queryKey: ["endpoint-attempt-stats", appId, endpointId],
+                });
               }}
             />
           </TabsContent>
           <aside className="space-y-6">
-            <AttemptStatsCard endpointId={endpointId} refreshKey={statsRefresh} />
+            <AttemptStatsCard endpointId={endpointId} />
             <SigningSecretCard endpointId={endpointId} />
           </aside>
         </div>
@@ -301,7 +305,9 @@ export function EndpointDetail({ endpointId }: { endpointId: string }) {
               loading={attempts.loading}
               onClick={() => {
                 attempts.reload();
-                setStatsRefresh((value) => value + 1);
+                void queryClient.invalidateQueries({
+                  queryKey: ["endpoint-attempt-stats", appId, endpointId],
+                });
               }}
             />
             <MessageFilters
@@ -405,46 +411,18 @@ function EndpointDetails({
   );
 }
 
-function AttemptStatsCard({
-  endpointId,
-  refreshKey,
-}: {
-  endpointId: string;
-  refreshKey: number;
-}) {
+function AttemptStatsCard({ endpointId }: { endpointId: string }) {
   const { svix, appId } = useSvix();
-  const [stats, setStats] = useState<EndpointAttemptStats>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<unknown>();
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(undefined);
-    const since = new Date(Date.now() - ONE_WEEK_MS);
-
-    svix.endpoint
-      .getAttemptStats(appId, endpointId, { since })
-      .then((result) => {
-        if (!cancelled) {
-          setStats(result);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [svix, appId, endpointId, refreshKey]);
+  const statsQuery = useQuery({
+    queryKey: ["endpoint-attempt-stats", appId, endpointId],
+    queryFn: () =>
+      svix.endpoint.getAttemptStats(appId, endpointId, {
+        since: new Date(Date.now() - ONE_WEEK_MS),
+      }),
+  });
+  const stats = statsQuery.data;
+  const loading = statsQuery.isFetching;
+  const error = statsQuery.error;
 
   const items = ATTEMPT_STAT_ITEMS.map((item) => ({
     ...item,
@@ -600,9 +578,15 @@ function SendExampleCard({
     defaultValues: { eventType: "" },
   });
   const selectedEventTypeName = form.watch("eventType");
-  const [selectedEventType, setSelectedEventType] = useState<EventTypeOut>();
-  const [schemaError, setSchemaError] = useState<unknown>();
-  const [schemaLoading, setSchemaLoading] = useState(false);
+  const eventTypeQuery = useQuery({
+    queryKey: ["event-type", selectedEventTypeName],
+    queryFn: () => svix.eventType.get(selectedEventTypeName),
+    enabled: Boolean(selectedEventTypeName) && selectedEventTypeName !== "svix.ping",
+  });
+  const selectedEventType =
+    selectedEventTypeName === "svix.ping" ? SVIX_PING_EVENT : eventTypeQuery.data;
+  const schemaError = eventTypeQuery.error;
+  const schemaLoading = eventTypeQuery.isFetching;
 
   const allEventTypes = eventTypes.data ?? [];
   const subscribedNames = new Set(
@@ -624,42 +608,6 @@ function SendExampleCard({
       ),
     },
   ];
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!selectedEventTypeName || selectedEventTypeName === "svix.ping") {
-      setSelectedEventType(
-        selectedEventTypeName === "svix.ping" ? SVIX_PING_EVENT : undefined
-      );
-      setSchemaError(undefined);
-    } else {
-      setSchemaLoading(true);
-      setSchemaError(undefined);
-      svix.eventType
-        .get(selectedEventTypeName)
-        .then((eventType) => {
-          if (!cancelled) {
-            setSelectedEventType(eventType);
-          }
-        })
-        .catch((error) => {
-          if (!cancelled) {
-            setSelectedEventType(undefined);
-            setSchemaError(error);
-          }
-        })
-        .finally(() => {
-          if (!cancelled) {
-            setSchemaLoading(false);
-          }
-        });
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedEventTypeName, svix]);
 
   const schema = selectedEventType?.schemas?.["1"];
   const examples = getSchemaExamples(schema);

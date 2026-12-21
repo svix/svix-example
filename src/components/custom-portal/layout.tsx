@@ -10,10 +10,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { BookOpen, History, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { SvixProvider } from "svix-react";
 import { portalPaths } from "./paths";
 import { ErrorAlert } from "./ui";
@@ -28,32 +29,17 @@ const NAV_ITEMS = [
 const SVIX_OPTIONS = { serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL };
 
 export function CustomPortalLayout({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string>();
-  const [error, setError] = useState<unknown>();
   const username = getClientUser();
   const router = useRouter();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadToken() {
-      try {
-        const res = await postWithAuth(username, "/api/provider/app-portal", {});
-        if (!cancelled) {
-          setToken(res.token);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err);
-        }
-      }
-    }
-
-    loadToken();
-    return () => {
-      cancelled = true;
-    };
-  }, [username]);
+  const tokenQuery = useQuery({
+    queryKey: ["app-portal-token", username],
+    queryFn: async () => {
+      const res = await postWithAuth(username, "/api/provider/app-portal", {});
+      return res.token as string;
+    },
+  });
+  const token = tokenQuery.data;
+  const error = tokenQuery.error;
 
   return (
     <div className="flex flex-1 flex-col">

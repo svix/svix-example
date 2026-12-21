@@ -8,10 +8,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { Clock, RotateCw } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { MessageAttemptOut, MessageOut } from "svix";
+import type { MessageAttemptOut } from "svix";
 import {
   useAttemptFunctions,
   useEndpoint,
@@ -45,9 +46,11 @@ export function MessageDetail({
   endpointId?: string;
 }) {
   const { svix, appId } = useSvix();
-  const [message, setMessage] = useState<MessageOut>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<unknown>();
+  const messageQuery = useQuery({
+    queryKey: ["message", appId, messageId],
+    queryFn: () => svix.message.get(appId, messageId, { withContent: true }),
+  });
+  const message = messageQuery.data;
   const attempts = useMessageAttempts(messageId, {
     limit: 20,
     endpointId,
@@ -55,37 +58,11 @@ export function MessageDetail({
   });
   const endpoints = useMessageEndpoints(messageId, { limit: 20 });
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    svix.message
-      .get(appId, messageId, { withContent: true })
-      .then((data) => {
-        if (!cancelled) {
-          setMessage(data);
-          setError(undefined);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [svix, appId, messageId]);
-
-  if (error) {
-    return <ErrorAlert error={error} title="Could not load message" />;
+  if (messageQuery.error) {
+    return <ErrorAlert error={messageQuery.error} title="Could not load message" />;
   }
 
-  if (loading || !message) {
+  if (messageQuery.isPending || !message) {
     return (
       <div className="space-y-6">
         <div className="space-y-3">

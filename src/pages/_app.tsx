@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
+import { useState } from "react";
 import type { NextPage } from "next";
 import type { AppProps } from "next/app";
 import "@/styles/globals.css";
@@ -16,11 +18,24 @@ type AppPropsWithLayout = AppProps & {
 export default function MyApp({ Component, pageProps }: AppPropsWithLayout) {
   // Use the layout defined at the page level, if available
   const getLayout = Component.getLayout ?? ((page) => page);
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            refetchOnWindowFocus: false,
+            retry: false,
+          },
+        },
+      })
+  );
 
   return (
-    <BaseLayout>
-      {getLayout(<Component {...pageProps} />)}
-      <Toaster />
-    </BaseLayout>
+    <QueryClientProvider client={queryClient}>
+      <BaseLayout>
+        {getLayout(<Component {...pageProps} />)}
+        <Toaster />
+      </BaseLayout>
+    </QueryClientProvider>
   );
 }

@@ -1,6 +1,6 @@
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { ScrollText } from "lucide-react";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
 import { MessageStatus } from "svix";
 import { useEventTypes, useMessages, useSvix } from "svix-react";
 import { MessageFilters, useMessageFilters } from "./message-filters";
@@ -19,6 +19,7 @@ import {
 
 export function MessagesList() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { svix, appId } = useSvix();
   const filters = useMessageFilters();
   const eventTypes = useEventTypes({ limit: 250 });
@@ -28,55 +29,29 @@ export function MessagesList() {
     before: filters.before,
     eventTypes: filters.eventTypes,
   });
-  const [statusByMessage, setStatusByMessage] = useState<Record<string, MessageStatus>>(
-    {}
-  );
-  const [statusLoading, setStatusLoading] = useState(false);
-  const [statusError, setStatusError] = useState<unknown>();
-  const [loadedStatusKey, setLoadedStatusKey] = useState<string>();
-  const messageKey = (messages.data ?? []).map((message) => message.id).join(",");
-
-  useEffect(() => {
-    let cancelled = false;
-    const data = messages.data;
-
-    if (data) {
-      setStatusLoading(true);
-      setStatusError(undefined);
-      Promise.all(
-        data.map(async (message) => {
-          const destinations = await svix.messageAttempt.listAttemptedDestinations(
-            appId,
-            message.id,
-            { limit: 50 }
-          );
-          return [message.id, aggregateDestinationStatus(destinations.data)] as const;
-        })
-      )
-        .then((entries) => {
-          if (!cancelled) {
-            setStatusByMessage(Object.fromEntries(entries));
-            setLoadedStatusKey(messageKey);
-          }
-        })
-        .catch((error) => {
-          if (!cancelled) {
-            setStatusError(error);
-          }
-        })
-        .finally(() => {
-          if (!cancelled) {
-            setStatusLoading(false);
-          }
-        });
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [appId, messageKey, messages.data, svix]);
-
   const messageRows = messages.data ?? [];
+  const destinationQueries = useQueries({
+    queries: messageRows.map((message) => ({
+      queryKey: ["message-destinations", appId, message.id],
+      queryFn: async () => {
+        const destinations = await svix.messageAttempt.listAttemptedDestinations(
+          appId,
+          message.id,
+          { limit: 50 }
+        );
+        return aggregateDestinationStatus(destinations.data);
+      },
+    })),
+  });
+  const statusByMessage: Record<string, MessageStatus> = {};
+  messageRows.forEach((message, index) => {
+    const status = destinationQueries[index]?.data;
+    if (status !== undefined) {
+      statusByMessage[message.id] = status;
+    }
+  });
+  const statusError = destinationQueries.find((query) => query.error)?.error;
+  const statusLoading = destinationQueries.some((query) => query.isFetching);
   const visibleMessages =
     filters.status === undefined
       ? messageRows
@@ -85,7 +60,7 @@ export function MessagesList() {
         : messageRows.filter((message) => statusByMessage[message.id] === filters.status);
 
   const waitingForStatus =
-    Boolean(messages.data) && statusLoading && loadedStatusKey !== messageKey;
+    Boolean(messages.data) && destinationQueries.some((query) => query.isPending);
 
   return (
     <div className="space-y-6">
@@ -105,7 +80,12 @@ export function MessagesList() {
             <RefreshButton
               label="Refresh messages"
               loading={messages.loading || statusLoading}
-              onClick={() => messages.reload()}
+              onClick={() => {
+                messages.reload();
+                void queryClient.invalidateQueries({
+                  queryKey: ["message-destinations", appId],
+                });
+              }}
             />
             <MessageFilters
               eventTypeNames={(eventTypes.data ?? []).map((eventType) => eventType.name)}

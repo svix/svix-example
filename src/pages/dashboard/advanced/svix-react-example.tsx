@@ -1,5 +1,5 @@
 import { getClientUser, postWithAuth } from "@/auth";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { SvixProvider, useMessages } from "svix-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { NextPageWithLayout } from "@/pages/_app";
@@ -84,18 +84,15 @@ const InboundMessages = () => {
 };
 
 const Page: NextPageWithLayout = () => {
-  const [token, setToken] = useState<string>();
-
   const username = getClientUser();
-
-  async function getToken() {
-    const res = await postWithAuth(username, "/api/provider/app-portal", {});
-    setToken(res.token);
-  }
-
-  useEffect(() => {
-    getToken();
-  }, []);
+  const tokenQuery = useQuery({
+    queryKey: ["app-portal-token", username],
+    queryFn: async () => {
+      const res = await postWithAuth(username, "/api/provider/app-portal", {});
+      return res.token as string;
+    },
+  });
+  const token = tokenQuery.data;
 
   if (!username) {
     return (
