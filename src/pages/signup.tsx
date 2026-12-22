@@ -24,7 +24,7 @@ export default function LoginPage() {
         <Alert className="max-w-lg" variant="info">
           <Info className="h-4 w-4" />
           <AlertDescription>
-            This is a fake signup form created to demonstrate the signup flow. <br />
+            This is a fake login form created to demonstrate the login flow. <br />
             It uses the{" "}
             <a
               target="_blank"
@@ -44,7 +44,7 @@ export default function LoginPage() {
               consumer application
             </a>{" "}
             to send webhooks to. <br />
-            Click Signup to continue.
+            Click Log in to continue.
           </AlertDescription>
         </Alert>
       </div>

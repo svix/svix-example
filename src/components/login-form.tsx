@@ -23,7 +23,7 @@ export function LoginForm({
   const [username, setUsername] = useState(clientUser);
   const [loading, setLoading] = useState(false);
 
-  async function signup(e: React.FormEvent) {
+  async function login(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
 
@@ -37,10 +37,10 @@ export function LoginForm({
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Welcome to Anvil Technologies</CardTitle>
-          <CardDescription>Sign up to continue</CardDescription>
+          <CardDescription>Log in to continue</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={signup}>
+          <form onSubmit={login}>
             <div className="grid gap-6">
               <div className="grid gap-6">
                 <div className="grid gap-2">
@@ -73,7 +73,7 @@ export function LoginForm({
                   />
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? "Signing up..." : "Sign up"}
+                  {loading ? "Logging in..." : "Log in"}
                 </Button>
               </div>
             </div>
