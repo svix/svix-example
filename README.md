@@ -68,6 +68,12 @@ src/pages/dashboard/index.tsx
 src/pages/signup.tsx
 ```
 
+This page is a from-scratch Application Portal built with `svix-react` hooks and the Svix API, instead of embedding the iframe. It lives under `/dashboard/advanced/custom-portal`.
+```
+src/pages/dashboard/advanced/custom-portal
+src/components/custom-portal
+```
+
 ### Consumer
 This API endpoint demonstrates how a consumer of webhooks should verify the integrity of the webhooks using the Svix libraries:
 ```
@@ -76,6 +82,8 @@ src/pages/api/consumer/webhooks.ts
 
 ### The "advanced" subdirectories
 The advanced subdirectories include more advanced topics and examples that are not needed in most cases, and are only needed for advanced use-cases.
+
+`src/pages/dashboard/advanced/svix-react-example.tsx` is a minimal hooks example that lists messages. `src/pages/dashboard/advanced/custom-portal` is a fuller custom portal with endpoints, logs, and the event catalog.
 
 ## Running it locally
 

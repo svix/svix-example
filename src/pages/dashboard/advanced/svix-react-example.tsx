@@ -1,13 +1,12 @@
 import { getClientUser, postWithAuth } from "@/auth";
-import { useEffect, useState } from "react";
+import { ExampleIntro, SVIX_OPTIONS } from "@/components/custom-portal/layout";
+import { useQuery } from "@tanstack/react-query";
 import { SvixProvider, useMessages } from "svix-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { NextPageWithLayout } from "@/pages/_app";
 import { SiteHeader } from "@/components/site-header";
 import { Card, CardContent } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Info } from "lucide-react";
 import WebhookDialog from "@/components/webhook-dialog";
 import Head from "next/head";
 
@@ -43,8 +42,8 @@ const EmptyState = () => {
 };
 
 const InboundMessages = () => {
-  const { data: messages, loading } = useMessages();
-  if (loading || !messages) {
+  const { data: messages } = useMessages();
+  if (!messages) {
     return <div>Loading messages...</div>;
   }
 
@@ -84,79 +83,35 @@ const InboundMessages = () => {
 };
 
 const Page: NextPageWithLayout = () => {
-  const [token, setToken] = useState<string>();
-
   const username = getClientUser();
+  const tokenQuery = useQuery({
+    queryKey: ["app-portal-token", username],
+    queryFn: async () => {
+      const res = await postWithAuth(username, "/api/provider/app-portal", {});
+      return res.token as string;
+    },
+  });
+  const token = tokenQuery.data;
 
-  async function getToken() {
-    const res = await postWithAuth(username, "/api/provider/app-portal", {});
-    setToken(res.token);
-  }
-
-  useEffect(() => {
-    getToken();
-  }, []);
-
+  let body = <div>Loading...</div>;
   if (!username) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <SiteHeader title="Custom Webhooks Portal" />
-        <div className="p-6">
-          <div>App Id not configured</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!token) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <SiteHeader title="Custom Webhooks Portal" />
-        <div className="p-6">
-          <div>Token not set</div>
-        </div>
-      </div>
+    body = <div>App Id not configured</div>;
+  } else if (tokenQuery.error) {
+    body = <div>Could not load the portal</div>;
+  } else if (token) {
+    body = (
+      <SvixProvider appId={username} token={token} options={SVIX_OPTIONS}>
+        <InboundMessages />
+      </SvixProvider>
     );
   }
 
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader title="Custom Webhooks Portal" />
-
-      <div className="p-6 space-y-6">
-        <Alert variant="info">
-          <Info className="h-4 w-4" />
-          <AlertTitle>About this example</AlertTitle>
-          <AlertDescription>
-            This page shows an example custom webhooks portal created with the{" "}
-            <a
-              href="https://www.npmjs.com/package/svix-react"
-              className="font-medium underline underline-offset-4"
-            >
-              Svix React.js library
-            </a>
-            .<br />
-            This gives you the ability to build custom workflows and designs not possible
-            with the commonly used{" "}
-            <a
-              href="https://docs.svix.com/app-portal"
-              className="font-medium underline underline-offset-4"
-            >
-              embeddable application portal
-            </a>
-            .
-          </AlertDescription>
-        </Alert>
-
-        <SvixProvider
-          appId={username}
-          token={token}
-          options={{ serverUrl: process.env.NEXT_PUBLIC_SVIX_SERVER_URL }}
-        >
-          <div className="flex flex-col gap-8">
-            <InboundMessages />
-          </div>
-        </SvixProvider>
+      <div className="flex w-full flex-1 flex-col gap-6 px-4 pt-4 pb-12 lg:px-6">
+        <ExampleIntro mode="simple" />
+        {body}
       </div>
     </div>
   );
@@ -164,14 +119,12 @@ const Page: NextPageWithLayout = () => {
 
 Page.getLayout = (page: React.ReactNode) => {
   return (
-    <>
-      <DashboardLayout>
-        <Head>
-          <title>Custom Webhooks Portal | Anvil Technologies</title>
-        </Head>
-        {page}
-      </DashboardLayout>
-    </>
+    <DashboardLayout>
+      <Head>
+        <title>Custom Webhooks Portal | Anvil Technologies</title>
+      </Head>
+      {page}
+    </DashboardLayout>
   );
 };
 

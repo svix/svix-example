@@ -1,6 +1,6 @@
 import { getClientUser, postWithAuth } from "@/auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { NextPageWithLayout } from "@/pages/_app";
 import { useRouter } from "next/router";
 
@@ -16,25 +16,20 @@ function getURLWithCustomizations(url: string) {
 }
 
 const Page: NextPageWithLayout = () => {
-  const [appPortal, setAppPortal] = useState<string>();
   const username = getClientUser();
   const { query, isReady } = useRouter();
-
-  async function getAppPortalUrl() {
-    const res = await postWithAuth(username, "/api/provider/app-portal", {});
-    const url = getURLWithCustomizations(res.url);
-    setAppPortal(url);
-  }
-
-  useEffect(() => {
-    const portalUrl = query.portalUrl as string;
-    if (portalUrl) {
-      const url = getURLWithCustomizations(portalUrl);
-      setAppPortal(url);
-    } else if (isReady) {
-      getAppPortalUrl();
-    }
-  }, [query.portalUrl, isReady]);
+  const portalUrlParam = typeof query.portalUrl === "string" ? query.portalUrl : undefined;
+  const portalQuery = useQuery({
+    queryKey: ["app-portal-url", username],
+    queryFn: async () => {
+      const res = await postWithAuth(username, "/api/provider/app-portal", {});
+      return getURLWithCustomizations(res.url);
+    },
+    enabled: isReady && !portalUrlParam,
+  });
+  const appPortal = portalUrlParam
+    ? getURLWithCustomizations(portalUrlParam)
+    : portalQuery.data;
 
   return (
     <>

@@ -5,6 +5,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { SIMPLE_EXAMPLE_PATH, PORTAL_BASE } from "@/components/custom-portal/paths";
 import { Webhook, Code } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -46,10 +47,11 @@ export function NavMain({
             title="Webhooks"
           />
           <HighlightedSidebarMenuButton
-            href="/dashboard/advanced/svix-react-example"
+            href={SIMPLE_EXAMPLE_PATH}
             currentPath={currentPath}
             icon={<Code />}
             title="Webhooks (custom)"
+            matchPrefixes={[SIMPLE_EXAMPLE_PATH, PORTAL_BASE]}
           />
         </SidebarMenu>
       </SidebarGroupContent>
@@ -62,19 +64,27 @@ function HighlightedSidebarMenuButton({
   currentPath,
   icon,
   title,
+  matchPrefixes,
 }: {
   href: string;
   currentPath?: string;
   icon: React.ReactNode;
   title: string;
+  matchPrefixes?: string[];
 }) {
+  const isActive = matchPrefixes
+    ? matchPrefixes.some(
+        (path) => currentPath === path || currentPath?.startsWith(`${path}/`)
+      )
+    : currentPath === href;
+
   return (
     <SidebarMenuItem className="flex items-center gap-2">
       <SidebarMenuButton
         tooltip={title}
         className={cn(
           "active:bg-blue-600 border-1 border-blue-200 bg-blue-50 active:text-white hover:bg-blue-50 hover:text-blue-600",
-          currentPath === href &&
+          isActive &&
             "bg-blue-600 text-white hover:bg-blue-600 hover:text-white active:bg-blue-600 active:text-white"
         )}
         asChild
