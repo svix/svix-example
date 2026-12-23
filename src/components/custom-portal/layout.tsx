@@ -18,7 +18,7 @@ import { useRouter } from "next/router";
 import { Fragment, type ReactNode } from "react";
 import { SvixProvider } from "svix-react";
 import { portalPaths, SIMPLE_EXAMPLE_PATH } from "./paths";
-import { ErrorAlert } from "./ui";
+import { ErrorAlert } from "./ui/error-alert";
 
 const NAV_ITEMS = [
   { href: portalPaths.endpoints, label: "Endpoints", icon: Webhook },

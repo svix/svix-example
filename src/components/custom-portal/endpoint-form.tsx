@@ -22,7 +22,9 @@ import { z } from "zod";
 import { portalPaths } from "./paths";
 import { generateSvixPlayRequestUrl } from "./play";
 import { SvixPlayHelper } from "./svix-play";
-import { ErrorAlert, TableSkeleton, eventTypeDescription, getErrorMessage } from "./ui";
+import { ErrorAlert } from "./ui/error-alert";
+import { TableSkeleton } from "./ui/table";
+import { eventTypeDescription, getErrorMessage } from "./ui/utils";
 
 const endpointFormSchema = z.object({
   url: z.url({

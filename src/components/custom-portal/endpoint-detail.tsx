@@ -63,24 +63,20 @@ import { MessageFilters, useMessageFilters } from "./message-filters";
 import { firstQueryValue, portalPaths } from "./paths";
 import { MessageTable } from "./message-table";
 import { SvixPlayViewLink } from "./svix-play";
+import { DetailItem, DetailList, EventTypeChip } from "./ui/details";
+import { EmptyState } from "./ui/empty-state";
+import { ErrorAlert } from "./ui/error-alert";
+import { JsonBlock } from "./ui/json-block";
+import { PageHeader } from "./ui/page-header";
+import { Panel } from "./ui/panel";
+import { PaginationBar, RefreshButton, TableSkeleton } from "./ui/table";
 import {
-  DetailItem,
-  DetailList,
-  EmptyState,
-  ErrorAlert,
-  EventTypeChip,
-  JsonBlock,
-  PageHeader,
   copyText,
   eventTypeDescription,
-  inlineLinkClass,
-  PaginationBar,
-  Panel,
-  RefreshButton,
-  TableSkeleton,
   formatDateTime,
   getErrorMessage,
-} from "./ui";
+  inlineLinkClass,
+} from "./ui/utils";
 
 const sendExampleSchema = z.object({
   eventType: z.string().min(1, "Select an event type"),
@@ -587,7 +583,8 @@ function SendExampleCard({
   const selectedEventType =
     selectedEventTypeName === "svix.ping" ? SVIX_PING_EVENT : eventTypeQuery.data;
   const schemaError = eventTypeQuery.error;
-  const schemaLoading = Boolean(selectedEventTypeName) && !selectedEventType && !schemaError;
+  const schemaLoading =
+    Boolean(selectedEventTypeName) && !selectedEventType && !schemaError;
 
   const subscribedNames = new Set(
     subscribedEventTypes?.length ? subscribedEventTypes : eventTypeNames

@@ -2,7 +2,8 @@ import { EndpointForm } from "@/components/custom-portal/endpoint-form";
 import { PortalBreadcrumbs } from "@/components/custom-portal/layout";
 import { getCustomPortalLayout } from "@/components/custom-portal/page";
 import { portalPaths } from "@/components/custom-portal/paths";
-import { PageHeader, Panel } from "@/components/custom-portal/ui";
+import { PageHeader } from "@/components/custom-portal/ui/page-header";
+import { Panel } from "@/components/custom-portal/ui/panel";
 import { NextPageWithLayout } from "@/pages/_app";
 import { useRouter } from "next/router";
 
