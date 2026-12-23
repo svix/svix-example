@@ -31,7 +31,7 @@ Feature screens live in files such as `endpoints-list.tsx`, `endpoint-detail.tsx
 
 **Event catalog.** Browse event types with their descriptions and schemas.
 
-This is a demo application. It does not cover every feature supported by the Svix API or the Svix Application Portal. Its purpose is to demonstrate how to use `svix-react` and the Svix API to build a webhooks management UI from scratch.
+This is a demo application. It does not cover every feature supported by the Svix API or the Svix Application Portal. Its purpose is to demonstrate how to use `svix-react` and the Svix API to build a webhook management UI from scratch.
 
 ## Simple hooks example
 
