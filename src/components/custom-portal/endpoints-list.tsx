@@ -11,18 +11,13 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEndpoints } from "svix-react";
 import { portalPaths } from "./paths";
-import {
-  DataTable,
-  EmptyState,
-  ErrorAlert,
-  EventTypeChip,
-  PageHeader,
-  RowChevron,
-  PaginationBar,
-  Panel,
-  TableSkeleton,
-  formatDateTime,
-} from "./ui";
+import { EventTypeChip } from "./ui/details";
+import { EmptyState } from "./ui/empty-state";
+import { ErrorAlert } from "./ui/error-alert";
+import { PageHeader } from "./ui/page-header";
+import { Panel } from "./ui/panel";
+import { DataTable, PaginationBar, RowChevron, TableSkeleton } from "./ui/table";
+import { formatDateTime } from "./ui/utils";
 
 export function EndpointsList() {
   const router = useRouter();

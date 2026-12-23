@@ -7,15 +7,13 @@ import { useState } from "react";
 import type { EventTypeOut } from "svix";
 import { useEventTypes } from "svix-react";
 import { firstQueryValue } from "./paths";
-import {
-  EmptyState,
-  ErrorAlert,
-  JsonBlock,
-  PageHeader,
-  Panel,
-  TableSkeleton,
-  eventTypeDescription,
-} from "./ui";
+import { EmptyState } from "./ui/empty-state";
+import { ErrorAlert } from "./ui/error-alert";
+import { JsonBlock } from "./ui/json-block";
+import { PageHeader } from "./ui/page-header";
+import { Panel } from "./ui/panel";
+import { TableSkeleton } from "./ui/table";
+import { eventTypeDescription } from "./ui/utils";
 
 export function EventCatalog() {
   const router = useRouter();

@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, Play } from "lucide-react";
 import { getSvixPlayViewUrl } from "./play";
-import { inlineLinkClass } from "./ui";
+import { inlineLinkClass } from "./ui/utils";
 
 export function SvixPlayHelper({ onUsePlay }: { onUsePlay: () => void }) {
   return (

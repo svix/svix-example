@@ -22,21 +22,14 @@ import {
 } from "svix-react";
 import { PortalBreadcrumbs } from "./layout";
 import { portalPaths } from "./paths";
-import {
-  DataTable,
-  EmptyState,
-  ErrorAlert,
-  JsonBlock,
-  PageHeader,
-  PaginationBar,
-  Panel,
-  RefreshButton,
-  StatusBadge,
-  TableSkeleton,
-  aggregateDestinationStatus,
-  formatDateTime,
-  getErrorMessage,
-} from "./ui";
+import { EmptyState } from "./ui/empty-state";
+import { ErrorAlert } from "./ui/error-alert";
+import { JsonBlock } from "./ui/json-block";
+import { PageHeader } from "./ui/page-header";
+import { Panel } from "./ui/panel";
+import { StatusBadge, aggregateDestinationStatus } from "./ui/status-badge";
+import { DataTable, PaginationBar, RefreshButton, TableSkeleton } from "./ui/table";
+import { formatDateTime, getErrorMessage } from "./ui/utils";
 
 export function MessageDetail({
   messageId,

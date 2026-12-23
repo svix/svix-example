@@ -7,7 +7,9 @@ import {
 } from "@/components/ui/table";
 import Link from "next/link";
 import type { MessageStatus } from "svix";
-import { DataTable, RowChevron, StatusBadge, formatDateTime } from "./ui";
+import { StatusBadge } from "./ui/status-badge";
+import { DataTable, RowChevron } from "./ui/table";
+import { formatDateTime } from "./ui/utils";
 
 export type MessageTableRow = {
   id: string;

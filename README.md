@@ -12,7 +12,7 @@
 
 This is an example Next.js application showing how to use Svix both as a provider (sender) and a consumer (receiver) of webhooks.
 
-While this application is writing in TypeScript and targets Next.js, it's a useful example for all other languages and frameworks, and shows how to structure an integration.
+While this application is written in TypeScript and targets Next.js, it's a useful example for all other languages and frameworks, and shows how to structure an integration.
 
 The application consists of a fake *Signup* form to let a customer "signup" to your application, a fake *Dashboard* that is meant to simulate your real application, and a *Webhooks Portal* to let your customers interact with the webhooks dashboard (add endpoints, see logs, etc).
 
@@ -22,7 +22,7 @@ Svix makes it easy for developers to send webhooks. Developers make one API call
 
 # Documentation
 
-You can find general usage documentation at <https://docs.svix.com>. For complete API documentation with code examples for each endpoint in all of our official client libraries head over to our API documentation site at <https://api.svix.com>.
+You can find general usage documentation at <https://docs.svix.com>. For complete API documentation with code examples for each endpoint in all of our official client libraries, head over to our API documentation site at <https://api.svix.com>.
 
 # Support & Community
 
@@ -30,7 +30,7 @@ You can find general usage documentation at <https://docs.svix.com>. For complet
   - [Community Forum](https://github.com/svix/svix-webhooks/discussions) - ask questions, and start discussions!
   - [Slack](https://www.svix.com/slack/) - come and chat with us!
 
-To stay up-to-date with new features and improvements be sure to watch our repo!
+To stay up-to-date with new features and improvements, be sure to watch our repo!
 
 ## Code structure
 
@@ -38,7 +38,7 @@ This codebase contains example code for a webhooks provider (Svix customer), a w
 
 ### Provider
 
-These files demonstrate how a Svix integration looks like from on provider's (Svix customer) side. This covers both the API and the UI parts.
+These files demonstrate how a Svix integration looks from the provider's (Svix customer) side. This covers both the API and the UI parts.
 
 #### API parts
 This file implements a fake signup flow and demonstrates how to create a Svix Application for the customer (consumer) once they sign up to your application.
@@ -57,7 +57,11 @@ src/pages/api/provider/app-portal.ts
 ```
 
 #### UI parts
-This page shows how to embed the Svix application portal in your UI using the Svix React library. This page requires the above app portal API page.
+
+##### Svix application portal
+
+This page shows how to embed the [Svix application portal](https://docs.svix.com/app-portal#embedding-in-your-own-dashboard) in your UI using the Svix React library. This page requires the above app portal API endpoint.
+
 ```
 src/pages/dashboard/webhooks.tsx
 ```
@@ -68,11 +72,16 @@ src/pages/dashboard/index.tsx
 src/pages/signup.tsx
 ```
 
-This page is a from-scratch Application Portal built with `svix-react` hooks and the Svix API, instead of embedding the iframe. It lives under `/dashboard/advanced/custom-portal`.
+##### Custom application portal
+
+This page is a from-scratch Application Portal built with `svix-react` hooks and the Svix API, instead of embedding the iframe. It lives under `/dashboard/advanced/custom-portal`. See the [Custom Portal README](src/components/custom-portal/README.md) to learn more.
+
 ```
 src/pages/dashboard/advanced/custom-portal
 src/components/custom-portal
 ```
+
+`src/pages/dashboard/advanced/svix-react-example.tsx` is a minimal hooks example that lists messages. `src/pages/dashboard/advanced/custom-portal` is a fuller custom portal with endpoints, logs, and the event catalog.
 
 ### Consumer
 This API endpoint demonstrates how a consumer of webhooks should verify the integrity of the webhooks using the Svix libraries:
@@ -80,14 +89,9 @@ This API endpoint demonstrates how a consumer of webhooks should verify the inte
 src/pages/api/consumer/webhooks.ts
 ```
 
-### The "advanced" subdirectories
-The advanced subdirectories include more advanced topics and examples that are not needed in most cases, and are only needed for advanced use-cases.
-
-`src/pages/dashboard/advanced/svix-react-example.tsx` is a minimal hooks example that lists messages. `src/pages/dashboard/advanced/custom-portal` is a fuller custom portal with endpoints, logs, and the event catalog.
-
 ## Running it locally
 
-Clone the repository and install needed dependencies
+Clone the repository and install the needed dependencies.
 ```
 git clone https://github.com/svix/svix-example
 cd svix-example
@@ -108,7 +112,7 @@ SVIX_WEBHOOK_SECRET="whsec_dont_worry_about_it_for_now"
 
 ### Creating the needed event types
 
-This example assumes your environment has two event types: `invoice.created` and `invoice.deleted` in your environment. To create them, please head to the [event type page](https://dashboard.svix.com/event-types) on the Svix dashboard. For more information about event types, please refer to [the event types docs](https://docs.svix.com/event-types).
+This example assumes your environment has two event types: `invoice.created` and `invoice.deleted`. To create them, please head to the [event type page](https://dashboard.svix.com/event-types) on the Svix dashboard. For more information about event types, please refer to [the event types docs](https://docs.svix.com/event-types).
 
 ### Verifying webhook signatures
 
