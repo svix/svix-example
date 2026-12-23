@@ -47,7 +47,7 @@ export function NavMain({
             title="Webhooks"
           />
           <HighlightedSidebarMenuButton
-            href={SIMPLE_EXAMPLE_PATH}
+            href={PORTAL_BASE}
             currentPath={currentPath}
             icon={<Code />}
             title="Webhooks (custom)"
